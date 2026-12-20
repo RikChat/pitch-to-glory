@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Pitch to Glory — Simulasi Karier Sepak Bola</title>
+<meta name="description" content="Bangun karier pemain dari akademi usia 16 tahun sampai legenda dunia. Latihan, pertandingan, transfer, timnas, dan trofi.">
+<meta name="theme-color" content="#07130c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230a2e1a'/%3E%3Ccircle cx='50' cy='50' r='30' fill='none' stroke='%23ffd94d' stroke-width='6'/%3E%3Cpath d='M50 32l10 12-4 15H44l-4-15z' fill='%23ffd94d'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#07130c;--panel:#0e2417;--panel2:#12301e;--line:#1f4a30;--txt:#f2f7f0;--mut:#9db8a6;--gold:#ffd94d;--grn:#2ee66b;--red:#ff5a5a;--blue:#4dc3ff}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{background:radial-gradient(900px 500px at 50% -10%,#14532d 0%,#07130c 60%) fixed}
+#app{max-width:480px;margin:0 auto;min-height:100dvh;padding:14px 14px 96px}
+h1{font-size:30px;margin:4px 0 2px;letter-spacing:.5px}
+h1 .g{color:var(--gold)}
+.sub{color:var(--mut);font-size:13px;margin:0 0 14px}
+.card{background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.card h3{margin:0 0 10px;font-size:15px;text-transform:uppercase;letter-spacing:1px;color:var(--gold)}
+label{font-size:12px;color:var(--mut);display:block;margin:12px 0 6px;text-transform:uppercase;letter-spacing:.8px}
+input[type=text],select{width:100%;padding:13px;border-radius:12px;border:1px solid var(--line);background:#081a10;color:var(--txt);font-size:16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:9px 13px;border-radius:999px;border:1px solid var(--line);background:#081a10;color:var(--txt);font-size:14px;cursor:pointer}
+.chip.on{background:var(--gold);color:#1a1400;border-color:var(--gold);font-weight:700}
+.btn{display:block;width:100%;padding:15px;border:0;border-radius:14px;background:linear-gradient(135deg,#ffe066,#f5b301);color:#1a1400;font-size:16px;font-weight:800;cursor:pointer;margin:10px 0}
+.btn:active{transform:scale(.98)}
+.btn2{background:#12301e;color:var(--txt);border:1px solid var(--line);font-weight:700}
+.btnG{background:linear-gradient(135deg,#2ee66b,#12a150);color:#04150a}
+.btn:disabled{opacity:.45}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.hero{display:flex;gap:14px;align-items:center}
+.avatar{width:86px;height:86px;border-radius:20px;background:radial-gradient(circle at 50% 30%,#1d5c36,#0a2e1a);border:2px solid var(--gold);display:flex;align-items:center;justify-content:center;flex:none;overflow:hidden}
+.ovr{text-align:center;flex:none}
+.ovr b{font-size:34px;color:var(--gold);display:block;line-height:1}
+.ovr span{font-size:11px;color:var(--mut);letter-spacing:1px}
+.pname{font-size:20px;font-weight:800}
+.pmeta{color:var(--mut);font-size:13px;line-height:1.5}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.stat{background:#081a10;border:1px solid var(--line);border-radius:12px;padding:9px 4px;text-align:center}
+.stat b{display:block;font-size:17px}.stat span{font-size:10px;color:var(--mut);text-transform:uppercase;letter-spacing:.5px}
+.bar{height:9px;background:#081a10;border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#12a150,#2ee66b);border-radius:99px;transition:width .4s}
+.bar.gold i{background:linear-gradient(90deg,#f5b301,#ffe066)}
+.kv{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px dashed #1f4a30;font-size:14px}
+.kv:last-child{border:0}.kv b{color:var(--gold)}
+.act{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#081a10;border:1px solid var(--line);color:var(--txt);border-radius:14px;padding:13px;margin:8px 0;cursor:pointer;font-size:15px}
+.act:active{transform:scale(.99)}
+.act .ic{width:42px;height:42px;border-radius:12px;background:#12301e;display:flex;align-items:center;justify-content:center;flex:none}
+.act small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
+.act .cost{margin-left:auto;color:var(--gold);font-weight:800;font-size:13px;white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:7px 4px;border-bottom:1px solid #173d26;text-align:left}
+th{color:var(--mut);font-size:11px;text-transform:uppercase}
+td.n,th.n{text-align:right}
+tr.me td{color:var(--gold);font-weight:800}
+#tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(452px,calc(100% - 20px));display:flex;background:rgba(10,32,19,.94);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:20px;padding:6px;z-index:50}
+#tabs button{flex:1;background:none;border:0;color:var(--mut);font-size:11px;padding:7px 2px;border-radius:14px;cursor:pointer;font-weight:700}
+#tabs button svg{display:block;margin:0 auto 2px}
+#tabs button.on{background:var(--gold);color:#1a1400}
+#toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:104px;background:#0e2417;border:1px solid var(--gold);color:var(--txt);padding:12px 18px;border-radius:14px;font-size:14px;opacity:0;pointer-events:none;transition:.3s;z-index:99;max-width:92%;text-align:center;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#overlay{position:fixed;inset:0;background:rgba(3,10,5,.92);z-index:80;display:none;align-items:flex-end;justify-content:center}
+#overlay.show{display:flex}
+.sheet{background:linear-gradient(170deg,#12301e,#0a2013);width:min(480px,100%);max-height:94dvh;overflow:auto;border-radius:24px 24px 0 0;border:1px solid var(--line);padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
+.sheet h2{margin:0 0 4px;font-size:22px}
+.pitch{position:relative;height:210px;border-radius:16px;background:repeating-linear-gradient(90deg,#177245 0 44px,#14663d 44px 88px);border:2px solid #ffffff55;overflow:hidden;margin:14px 0}
+.pitch:before{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;background:#ffffff66}
+.pitch:after{content:"";position:absolute;left:50%;top:50%;width:90px;height:90px;border:2px solid #ffffff66;border-radius:50%;transform:translate(-50%,-50%)}
+.goal{position:relative;height:190px;border-radius:16px;background:linear-gradient(#0b3d22,#177245);border:2px solid #fff;margin:14px 0;overflow:hidden}
+.goal .net{position:absolute;inset:14px;border:3px solid #fff;background:repeating-linear-gradient(0deg,transparent 0 17px,#ffffff33 17px 18px),repeating-linear-gradient(90deg,transparent 0 17px,#ffffff33 17px 18px)}
+#keeper{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);transition:left .25s}
+#aimdot{position:absolute;width:26px;height:26px;border-radius:50%;background:var(--gold);border:3px solid #fff;box-shadow:0 0 18px var(--gold);transform:translate(-50%,-50%);pointer-events:none}
+.timing{position:relative;height:34px;border-radius:99px;background:linear-gradient(90deg,#c0392b 0 30%,#f5b301 30% 42%,#2ee66b 42% 58%,#f5b301 58% 70%,#c0392b 70% 100%);margin:16px 0;border:2px solid #ffffff44}
+#needle{position:absolute;top:-6px;bottom:-6px;width:6px;background:#fff;border-radius:3px;box-shadow:0 0 10px #000;left:0}
+.score{font-size:34px;font-weight:900;text-align:center;letter-spacing:1px}
+.center{text-align:center}.mut{color:var(--mut);font-size:13px}
+.trophy{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px dashed #1f4a30}
+.trophy:last-child{border:0}
+.switch{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px dashed #1f4a30;font-size:15px}
+.tgl{width:56px;height:32px;border-radius:99px;background:#081a10;border:1px solid var(--line);position:relative;cursor:pointer;flex:none}
+.tgl i{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--mut);transition:.25s}
+.tgl.on{background:#12a150}.tgl.on i{left:27px;background:#fff}
+.feed div{padding:9px 0;border-bottom:1px dashed #1f4a30;font-size:14px}
+.feed div:last-child{border:0}
+.pill{display:inline-block;background:#081a10;border:1px solid var(--line);border-radius:99px;padding:4px 11px;font-size:12px;margin:2px}
+</style></head><body>
+<div id="app"></div>
+<nav id="tabs" style="display:none"></nav>
+<div id="toast"></div>
+<div id="overlay"><div class="sheet" id="sheet"></div></div>
+<script>
+"use strict";
+/* ============ DATA: klub fiktif (nama kota generik), bukan klub asli ============ */
+const LEAGUES=[
+ {id:"idn",name:"Liga Nusantara",country:"Indonesia",tier:1,str:52,clubs:["Temanggung FC","Jakarta Raya","Surabaya Timur","Bandung Biru","Semarang Kota","Makassar Angin","Medan Utara","Palembang Sri","Denpasar Ombak","Yogyakarta Mataram"]},
+ {id:"ned",name:"Liga Oranje",country:"Belanda",tier:2,str:66,clubs:["Amsterdam Kanaal","Rotterdam Haven","Eindhoven Licht","Utrecht Dom","Groningen Noord","Alkmaar Kaas","Arnhem Rijn","Heerenveen Fries"]},
+ {id:"bel",name:"Liga Flandria",country:"Belgia",tier:2,str:68,clubs:["Brussel Atom","Antwerpen Haven","Gent Graven","Brugge Blauw","Luik Maas","Genk Mijn","Charleroi Zebra","Kortrijk Leie"]},
+ {id:"aut",name:"Liga Alpen",country:"Austria",tier:2,str:67,clubs:["Wina Donau","Salzburg Berg","Graz Mur","Linz Stahl","Innsbruck Alpen","Klagenfurt See","Lustenau Rhein","Wolfsberg Lavant"]},
+ {id:"jpn",name:"Liga Sakura",country:"Jepang",tier:2,str:65,clubs:["Tokyo Bay","Osaka Naniwa","Yokohama Mariner","Kobe Port","Nagoya Castle","Sapporo Snow","Fukuoka Hakata","Hiroshima Peace"]},
+ {id:"esp",name:"Liga Iberia",country:"Spanyol",tier:3,str:80,clubs:["Madrid Corona","Barcelona Costa","Sevilla Sol","Valencia Turia","Bilbao Ria","Villarreal Ceramica","San Sebastian Bahia","Betis Verde"]},
+ {id:"eng",name:"Liga Britannia",country:"Inggris",tier:3,str:82,clubs:["London Crown","Manchester Mill","Liverpool Dock","Newcastle Tyne","Leeds Rose","Birmingham Bull","Brighton Pier","London Cannon"]},
+ {id:"ger",name:"Liga Rhein",country:"Jerman",tier:3,str:81,clubs:["Munchen Bavaria","Dortmund Kohle","Leipzig Messe","Leverkusen Werk","Stuttgart Auto","Frankfurt Main","Wolfsburg Wolf","Freiburg Wald"]},
+ {id:"ara",name:"Liga Gurun Emas",country:"Arab",tier:2,str:70,clubs:["Riyadh Falcon","Jeddah Pearl","Dammam Oil","Madinah Oasis"]},
+ {id:"usa",name:"Liga Liberty",country:"Amerika Serikat",tier:2,str:69,clubs:["Los Angeles Stars","Miami Palms","New York Empire","Austin Verde"]}
+];
+const ACADEMIES=["Indonesia","Belanda","Belgia","Austria","Jepang","Spanyol","Inggris","Jerman"];
+const POSITIONS=["ST","LW","RW","CAM","CM","CDM","LB","RB","CB","GK"];
+const TALENTS=[
+ {id:"finisher",name:"Finisher",desc:"+Tembakan, peluang gol lebih besar",boost:{sho:8}},
+ {id:"playmaker",name:"Playmaker",desc:"+Umpan & Dribel, assist lebih mudah",boost:{pas:6,dri:5}},
+ {id:"speedster",name:"Speedster",desc:"+Kecepatan & Dribel",boost:{pac:8,dri:4}},
+ {id:"wall",name:"Tembok",desc:"+Bertahan & Fisik",boost:{def:7,phy:6}},
+ {id:"leader",name:"Pemimpin",desc:"+Kepercayaan pelatih & moral tim",boost:{pas:3,phy:3}}
+];
+const ATTRS=[["pac","Kecepatan"],["sho","Tembakan"],["pas","Umpan"],["dri","Dribel"],["def","Bertahan"],["phy","Fisik"]];
+const FIRST=["Raka","Dimas","Bima","Arga","Fajar","Rizky","Galih","Yoga","Eko","Bagas","Ilham","Rian","Dedi","Andre","Wahyu","Fikri","Hendra","Yusuf","Bayu","Taufik"];
+const LAST=["Pratama","Saputra","Nugroho","Wijaya","Hidayat","Firmansyah","Ramadhan","Setiawan","Kurniawan","Prabowo","Utama","Hakim","Maulana","Fauzi","Anwar","Santoso","Rahman","Gunawan","Salim","Basri"];
+const DIFF={normal:{name:"Normal",opp:0,legend:1},sulit:{name:"Sulit",opp:5,legend:1.5},legenda:{name:"Legenda",opp:10,legend:2.2}};
+/* ============ I18N sederhana ============ */
+const EN={Karier:"Career",Latihan:"Train",Liga:"League",Hidup:"Life",Trofi:"Trophies",Main:"Play",Minggu:"Week",Musim:"Season",Energi:"Energy",Koin:"Coins",Uang:"Money",Penggemar:"Fans",Moral:"Morale",Kebugaran:"Fitness","Kepercayaan Pelatih":"Coach Trust","Poin Legenda":"Legend Points","Main Pertandingan":"Play Match","Lanjut":"Continue","Pengaturan":"Settings",Musik:"Music","Efek Suara":"Sound FX",Bahasa:"Language"};
+let LANG=localStorage.getItem("ptg_lang")||"id";
+const t=s=>LANG==="en"?(EN[s]||s):s;
+/* ============ AUDIO (WebAudio, tanpa aset) ============ */
+let AC=null,musicOn=localStorage.getItem("ptg_music")!=="0",sfxOn=localStorage.getItem("ptg_sfx")!=="0",musicTimer=null;
+function ac(){if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();return AC}
+function tone(f,d=.15,type="sine",v=.12,when=0){if(!sfxOn&&type!=="music")return;try{const c=ac(),o=c.createOscillator(),g=c.createGain();o.type=type==="music"?"triangle":type;o.frequency.value=f;g.gain.setValueAtTime(v,c.currentTime+when);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+when+d);o.connect(g).connect(c.destination);o.start(c.currentTime+when);o.stop(c.currentTime+when+d+.02)}catch(e){}}
+const sfx={click:()=>tone(660,.07,"sine",.06),goal:()=>{[523,659,784,1047].forEach((f,i)=>tone(f,.28,"triangle",.14,i*.11))},miss:()=>tone(196,.3,"sawtooth",.05),whistle:()=>{tone(2200,.18,"square",.04);tone(2200,.3,"square",.04,.22)},coin:()=>{tone(988,.1,"square",.05);tone(1319,.18,"square",.05,.09)},up:()=>{[440,554,659].forEach((f,i)=>tone(f,.16,"triangle",.1,i*.08))}};
+function startMusic(){stopMusic();if(!musicOn)return;const notes=[262,330,392,523,392,330,294,392];let i=0;const step=()=>{if(!musicOn)return;tone(notes[i%notes.length],.5,"music",.035);i++};step();musicTimer=setInterval(step,520)}
+function stopMusic(){if(musicTimer)clearInterval(musicTimer);musicTimer=null}
+/* ============ STATE ============ */
+const KEY="pitchToGlorySaveV1";
+let S=null,tab="home",createSel={pos:"ST",talent:"finisher",academy:"Indonesia",diff:"normal",skin:"#c68850",hair:"#1a120b",jersey:"#e63329"};
+function rnd(a,b){return Math.floor(a+Math.random()*(b-a+1))}
+function pick(a){return a[Math.floor(Math.random()*a.length)]}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function fmt(n){return "Rp "+Math.round(n).toLocaleString("id-ID")}
+function league(id){return LEAGUES.find(l=>l.id===id)}
+function ovr(){const a=S.attrs;const w={ST:[.2,.35,.1,.2,0,.15],LW:[.3,.2,.15,.3,0,.05],RW:[.3,.2,.15,.3,0,.05],CAM:[.15,.15,.35,.3,0,.05],CM:[.1,.1,.4,.2,.1,.1],CDM:[.1,.05,.25,.1,.35,.15],LB:[.3,.05,.15,.15,.3,.05],RB:[.3,.05,.15,.15,.3,.05],CB:[.1,0,.1,.05,.5,.25],GK:[.05,0,.15,.05,.45,.3]}[S.pos]||[.2,.2,.2,.2,.1,.1];return Math.round(a.pac*w[0]+a.sho*w[1]+a.pas*w[2]+a.dri*w[3]+a.def*w[4]+a.phy*w[5])}
+function save(){if(S)localStorage.setItem(KEY,JSON.stringify(S))}
+function load(){try{const d=localStorage.getItem(KEY);if(d)S=JSON.parse(d)}catch(e){S=null}}
+function toast(m){const e=document.getElementById("toast");e.textContent=m;e.classList.add("show");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("show"),2600)}
+function feed(m){S.feed.unshift(m);S.feed=S.feed.slice(0,30)}
+function newTable(lg){return lg.clubs.map((c,i)=>({club:c,pts:0,w:0,d:0,l:0,gf:0,ga:0,str:lg.str+rnd(-7,7)+(lg.clubs.length-i)}))}
+function newScorers(){const a=[];for(let i=0;i<9;i++)a.push({name:pick(FIRST)+" "+pick(LAST),goals:rnd(0,3)});return a}
+function createCareer(name){
+ const lg=LEAGUES.find(l=>l.country===createSel.academy)||LEAGUES[0];
+ const club=lg.clubs[lg.clubs.length-1];
+ const tal=TALENTS.find(x=>x.id===createSel.talent);
+ const base={pac:52,sho:50,pas:50,dri:52,def:45,phy:50};
+ if(["CB","CDM","LB","RB","GK"].includes(createSel.pos)){base.def=58;base.sho=38}
+ Object.keys(tal.boost).forEach(k=>base[k]+=tal.boost[k]);
+ S={name:name||"Pemain Muda",pos:createSel.pos,talent:createSel.talent,academy:createSel.academy,diff:createSel.diff,
+  skin:createSel.skin,hair:createSel.hair,jersey:createSel.jersey,age:16,season:1,week:1,energy:5,
+  leagueId:lg.id,club,attrs:base,fitness:90,morale:70,trust:45,fans:120,money:2000000,coins:50,
+  wage:1500000,contract:2,legend:0,goals:0,assists:0,apps:0,ratingSum:0,caps:0,intlGoals:0,
+  seasonGoals:0,seasonAssists:0,seasonApps:0,table:newTable(lg),scorers:newScorers(),trophies:[],awards:[],
+  housing:0,staff:0,business:0,feed:[],hall:JSON.parse(localStorage.getItem("ptg_hall")||"[]"),
+  target:{goals:5,desc:"Cetak 5 gol musim ini"},continental:false,retired:false,generation:(S&&S.generation?S.generation+1:1)};
+ feed("Selamat datang di akademi "+club+"! Usia 16, mimpi dimulai.");
+ save();tab="home";render();sfx.up();startMusic();
+ toast("Karier dimulai di "+club+"!");
+}
+/* ============ UI HELPERS ============ */
+const $=id=>document.getElementById(id);
+function avatarSVG(size){const s=S||createSel;return `<svg width="${size}" height="${size}" viewBox="0 0 100 100"><circle cx="50" cy="38" r="20" fill="${s.skin}"/><path d="M30 36a20 20 0 0 1 40 0l0-6a20 14 0 0 0-40 0z" fill="${s.hair}"/><path d="M14 100c2-24 16-34 36-34s34 10 36 34z" fill="${s.jersey}"/><path d="M38 68h24l-4 12H42z" fill="#ffffffcc"/><circle cx="43" cy="38" r="2.4" fill="#201510"/><circle cx="57" cy="38" r="2.4" fill="#201510"/><path d="M43 48q7 5 14 0" stroke="#201510" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>`}
+function trophySVG(c){return `<svg width="34" height="34" viewBox="0 0 24 24" fill="none"><path d="M7 4h10v5a5 5 0 0 1-10 0V4z" fill="${c||"#ffd94d"}"/><path d="M7 5H4a3 3 0 0 0 3 4M17 5h3a3 3 0 0 1-3 4" stroke="${c||"#ffd94d"}" stroke-width="1.8"/><path d="M12 14v3M8 21h8M10 17h4l.6 4H9.4z" fill="${c||"#ffd94d"}"/></svg>`}
+function icon(n){const p={home:"M3 11l9-8 9 8v10h-6v-6H9v6H3z",train:"M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10",league:"M4 20V10M10 20V4M16 20v-8M22 20H2",life:"M12 21s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z",trophy:"M7 4h10v5a5 5 0 0 1-10 0V4zM7 5H4a3 3 0 0 0 3 4M17 5h3a3 3 0 0 1-3 4M12 14v3M8 21h8"}[n];return `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${p}"/></svg>`}
+function bar(v,c){return `<div class="bar ${c||""}"><i style="width:${clamp(v,0,100)}%"></i></div>`}
+function chips(id,items,cur,fn){return `<div class="chips">${items.map(i=>`<button class="chip ${i===cur?"on":""}" onclick="${fn}('${i}')">${i}</button>`).join("")}</div>`}
+/* ============ RENDER ============ */
+function render(){
+ const app=$("app"),tabs=$("tabs");
+ if(!S){tabs.style.display="none";app.innerHTML=createHTML();return}
+ tabs.style.display="flex";
+ tabs.innerHTML=[["home","Karier"],["train","Latihan"],["league","Liga"],["life","Hidup"],["trophy","Trofi"]].map(x=>`<button class="${tab===x[0]?"on":""}" onclick="go('${x[0]}')">${icon(x[0])}${t(x[1])}</button>`).join("");
+ app.innerHTML={home:homeHTML,train:trainHTML,league:leagueHTML,life:lifeHTML,trophy:trophyHTML}[tab]();
+ window.scrollTo(0,0);
+}
+function go(x){tab=x;sfx.click();render()}
+function createHTML(){
+ const has=!!localStorage.getItem(KEY);
+ return `<div class="center" style="padding-top:18px">
+ <svg width="74" height="74" viewBox="0 0 100 100"><rect width="100" height="100" rx="24" fill="#0a2e1a"/><circle cx="50" cy="50" r="30" fill="none" stroke="#ffd94d" stroke-width="5"/><path d="M50 32l11 12-4 16H43l-4-16z" fill="#ffd94d"/></svg>
+ <h1>Pitch to <span class="g">Glory</span></h1>
+ <p class="sub">Bangun karier dari akademi usia 16 sampai legenda dunia.<br>Langsung main, tanpa daftar. Progres tersimpan di HP ini.</p></div>
+ <div class="card"><h3>Ciptakan Pemainmu</h3>
+ <div class="center"><div class="avatar" style="margin:0 auto">${avatarSVG(80)}</div></div>
+ <label>Nama pemain</label><input type="text" id="pname" maxlength="24" placeholder="Contoh: Raka Pratama">
+ <label>Posisi</label>${chips("pos",POSITIONS,createSel.pos,"setCreatePos")}
+ <label>Bakat alami</label><div class="chips">${TALENTS.map(x=>`<button class="chip ${x.id===createSel.talent?"on":""}" onclick="setCreate('talent','${x.id}')" title="${x.desc}">${x.name}</button>`).join("")}</div>
+ <p class="mut">${TALENTS.find(x=>x.id===createSel.talent).desc}</p>
+ <label>Negara akademi</label>${chips("ac",ACADEMIES,createSel.academy,"setCreateAcademy")}
+ <label>Kesulitan</label><div class="chips">${Object.keys(DIFF).map(k=>`<button class="chip ${k===createSel.diff?"on":""}" onclick="setCreate('diff','${k}')">${DIFF[k].name}</button>`).join("")}</div>
+ <label>Warna kulit / rambut / jersey</label>
+ <div class="chips">${["#f1c27d","#c68850","#8d5524","#5c3a21"].map(c=>`<button class="chip" style="background:${c};width:40px;height:40px;padding:0" onclick="setCreate('skin','${c}')"></button>`).join("")}
+ ${["#1a120b","#3b2412","#777","#d9a441"].map(c=>`<button class="chip" style="background:${c};width:40px;height:40px;padding:0;border-radius:12px" onclick="setCreate('hair','${c}')"></button>`).join("")}
+ ${["#e63329","#1463d8","#12a150","#ffd94d","#7b2ff7","#111"].map(c=>`<button class="chip" style="background:${c};width:40px;height:40px;padding:0" onclick="setCreate('jersey','${c}')"></button>`).join("")}</div>
+ <button class="btn btnG" onclick="startCareer()">Mulai Karier</button>
+ ${has?`<button class="btn btn2" onclick="continueCareer()">Lanjutkan Karier Tersimpan</button>`:""}
+ <p class="mut center">Klub & liga di game ini fiktif. Tidak berafiliasi dengan klub atau liga mana pun.</p></div>`;
+}
+function setCreate(k,v){createSel[k]=v;sfx.click();render()}
+function setCreatePos(v){createSel.pos=v;sfx.click();render()}
+function setCreateAcademy(v){createSel.academy=v;sfx.click();render()}
+function startCareer(){const n=($("pname").value||"").trim();createCareer(n)}
+function continueCareer(){load();if(S){tab="home";render();startMusic()}else toast("Belum ada karier tersimpan")}
+function headerHTML(){
+ const lg=league(S.leagueId);
+ return `<div class="card"><div class="hero">
+ <div class="avatar">${avatarSVG(80)}</div>
+ <div style="flex:1"><div class="pname">${S.name}</div>
+ <div class="pmeta">${S.pos} • ${S.age} th • ${S.club}<br>${lg.name} (${lg.country}) • ${t("Musim")} ${S.season} • ${t("Minggu")} ${S.week}/20</div></div>
+ <div class="ovr"><b>${ovr()}</b><span>OVR</span></div></div>
+ <div class="stats">
+ <div class="stat"><b>${S.energy}/5</b><span>${t("Energi")}</span></div>
+ <div class="stat"><b>${S.coins}</b><span>${t("Koin")}</span></div>
+ <div class="stat"><b>${S.fans.toLocaleString("id-ID")}</b><span>${t("Penggemar")}</span></div>
+ <div class="stat"><b>${Math.round(S.legend)}</b><span>${t("Poin Legenda")}</span></div></div>
+ <div class="kv"><span>${t("Uang")}</span><b>${fmt(S.money)}</b></div>
+ <div class="kv"><span>Gaji / minggu</span><b>${fmt(S.wage)}</b></div>
+ <div class="kv"><span>Target musim</span><b>${S.target.desc} (${S.seasonGoals}/${S.target.goals})</b></div>
+ <label>${t("Kebugaran")} ${Math.round(S.fitness)}%</label>${bar(S.fitness)}
+ <label>${t("Moral")} ${Math.round(S.morale)}%</label>${bar(S.morale,"gold")}
+ <label>${t("Kepercayaan Pelatih")} ${Math.round(S.trust)}%</label>${bar(S.trust)}
+ </div>`;
+}
+function homeHTML(){
+ const avg=S.apps?(S.ratingSum/S.apps).toFixed(2):"-";
+ return `<h1>Pitch to <span class="g">Glory</span></h1><p class="sub">${t("Karier")} ${S.generation>1?"Generasi "+S.generation+" • ":""}${DIFF[S.diff].name}${S.continental?" • Lolos kompetisi benua!":""}</p>
+ ${headerHTML()}
+ <button class="btn btnG" onclick="startMatch(false)">${t("Main Pertandingan")} — ${t("Minggu")} ${S.week}</button>
+ <div class="row"><button class="btn btn2" onclick="go('train')">${t("Latihan")}</button>
+ <button class="btn btn2" onclick="showSettings()">${t("Pengaturan")}</button></div>
+ <div class="card"><h3>Statistik Karier</h3>
+ <div class="kv"><span>Penampilan / Gol / Assist</span><b>${S.apps} / ${S.goals} / ${S.assists}</b></div>
+ <div class="kv"><span>Musim ini</span><b>${S.seasonApps} main • ${S.seasonGoals} gol • ${S.seasonAssists} assist</b></div>
+ <div class="kv"><span>Rating rata-rata</span><b>${avg}</b></div>
+ <div class="kv"><span>Timnas (caps / gol)</span><b>${S.caps} / ${S.intlGoals}</b></div>
+ <div class="kv"><span>Kontrak tersisa</span><b>${S.contract} musim</b></div></div>
+ <div class="card"><h3>Atribut</h3>${ATTRS.map(a=>`<div class="kv"><span>${a[1]}</span><b>${Math.round(S.attrs[a[0]])}</b></div>${bar(S.attrs[a[0]])}`).join("")}</div>
+ <div class="card feed"><h3>Kabar Karier</h3>${S.feed.length?S.feed.map(f=>`<div>${f}</div>`).join(""):'<div class="mut">Belum ada kabar.</div>'}</div>
+ ${S.age>=32?`<button class="btn btn2" onclick="retire()">Pensiun & Lanjut Generasi Berikutnya</button>`:""}
+ <button class="btn btn2" onclick="resetGame()">Hapus Karier & Mulai Baru</button>`;
+}
+function trainHTML(){
+ const acts=ATTRS.map(a=>`<button class="act" onclick="trainAttr('${a[0]}')"><span class="ic">${icon("train")}</span><span>Latihan ${a[1]}<small>${Math.round(S.attrs[a[0]])} → naik, kebugaran -6</small></span><span class="cost">1 energi</span></button>`).join("");
+ return `<h1>${t("Latihan")}</h1><p class="sub">Energi minggu ini: <b style="color:var(--gold)">${S.energy}/5</b>. Pakai sebelum pertandingan.</p>
+ ${headerHTML()}
+ <div class="card"><h3>Latihan Atribut</h3>${acts}</div>
+ <div class="card"><h3>Pemulihan & Media</h3>
+ <button class="act" onclick="rest()"><span class="ic">${icon("life")}</span><span>Istirahat<small>Kebugaran +22, moral +6</small></span><span class="cost">1 energi</span></button>
+ <button class="act" onclick="social()"><span class="ic">${icon("home")}</span><span>Konten Media Sosial<small>Penggemar & koin naik, moral +4</small></span><span class="cost">1 energi</span></button>
+ <button class="act" onclick="tactic()"><span class="ic">${icon("league")}</span><span>Belajar Taktik<small>Kepercayaan pelatih +8</small></span><span class="cost">1 energi</span></button></div>
+ <button class="btn btnG" onclick="startMatch(false)">${t("Main Pertandingan")}</button>`;
+}
+function leagueHTML(){
+ const lg=league(S.leagueId);
+ const sorted=[...S.table].sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga));
+ const sc=[...S.scorers,{name:S.name+" (kamu)",goals:S.seasonGoals}].sort((a,b)=>b.goals-a.goals).slice(0,10);
+ return `<h1>${lg.name}</h1><p class="sub">${lg.country} • ${t("Musim")} ${S.season} • ${t("Minggu")} ${S.week}/20 • 4 besar lolos kompetisi benua</p>
+ <div class="card"><h3>Klasemen</h3><table><tr><th>#</th><th>Klub</th><th class="n">M</th><th class="n">SG</th><th class="n">Poin</th></tr>
+ ${sorted.map((r,i)=>`<tr class="${r.club===S.club?"me":""}"><td>${i+1}</td><td>${r.club}</td><td class="n">${r.w+r.d+r.l}</td><td class="n">${r.gf-r.ga}</td><td class="n"><b>${r.pts}</b></td></tr>`).join("")}</table></div>
+ <div class="card"><h3>Top Skor Musim Ini</h3><table>${sc.map((r,i)=>`<tr class="${r.name.includes("(kamu)")?"me":""}"><td>${i+1}</td><td>${r.name}</td><td class="n"><b>${r.goals} gol</b></td></tr>`).join("")}</table></div>
+ <div class="card"><h3>Skuad ${S.club}</h3>${squadHTML()}</div>
+ <div class="card"><h3>Dunia Sepak Bola</h3><p class="mut">${LEAGUES.length} liga • ${LEAGUES.reduce((a,l)=>a+l.clubs.length,0)} klub fiktif di ${new Set(LEAGUES.map(l=>l.country)).size} negara. Transfer ke liga lebih besar terbuka saat OVR & performa naik.</p>
+ ${LEAGUES.map(l=>`<span class="pill">${l.name} • ${l.country}</span>`).join("")}</div>`;
+}
+function squadHTML(){
+ const pos=["GK","LB","CB","CB","RB","CDM","CM","CAM","LW","ST","RW"];
+ return `<table>${pos.map((p,i)=>{const me=p===S.pos&&i===pos.indexOf(S.pos);return `<tr class="${me?"me":""}"><td>${p}</td><td>${me?S.name+" (kamu)":pick(FIRST)+" "+pick(LAST)}</td><td class="n">${me?ovr():rnd(48,78)}</td></tr>`}).join("")}</table>`;
+}
+const HOUSING=["Kamar kos","Apartemen kota","Rumah nyaman","Vila mewah","Mansion legenda"];
+const STAFF=["Tanpa staf","Fisioterapis","Pelatih pribadi","Tim lengkap (fisio+chef+agen)"];
+const BIZ=["Belum punya bisnis","Kedai kopi","Toko jersey","Akademi futsal","Brand fashion"];
+function lifeHTML(){
+ return `<h1>${t("Hidup")}</h1><p class="sub">Kelola gaji, tempat tinggal, staf, dan bisnis di luar lapangan.</p>
+ ${headerHTML()}
+ <div class="card"><h3>Gaya Hidup</h3>
+ <div class="kv"><span>Tempat tinggal</span><b>${HOUSING[S.housing]}</b></div>
+ <button class="btn btn2" ${S.housing>=4?"disabled":""} onclick="buyLife('housing')">${S.housing>=4?"Sudah tertinggi":"Upgrade tempat tinggal — "+fmt((S.housing+1)*25000000)}</button>
+ <div class="kv"><span>Staf pribadi</span><b>${STAFF[S.staff]}</b></div>
+ <button class="btn btn2" ${S.staff>=3?"disabled":""} onclick="buyLife('staff')">${S.staff>=3?"Sudah tertinggi":"Rekrut staf — "+fmt((S.staff+1)*8000000)}</button>
+ <div class="kv"><span>Bisnis</span><b>${BIZ[S.business]}</b></div>
+ <button class="btn btn2" ${S.business>=4?"disabled":""} onclick="buyLife('business')">${S.business>=4?"Sudah tertinggi":"Buka/upgrade bisnis — "+fmt((S.business+1)*15000000)}</button>
+ <p class="mut">Bisnis memberi pemasukan tiap minggu. Staf membantu kebugaran & latihan. Tempat tinggal menaikkan moral dan penggemar.</p></div>
+ <div class="card"><h3>Kontrak & Transfer</h3>
+ <div class="kv"><span>Klub</span><b>${S.club}</b></div>
+ <div class="kv"><span>Gaji / minggu</span><b>${fmt(S.wage)}</b></div>
+ <button class="btn" onclick="negotiate()">Negosiasi Kenaikan Gaji</button>
+ <button class="btn btn2" onclick="transferOffers()">Lihat Tawaran Transfer</button></div>
+ <div class="card"><h3>Timnas</h3>
+ <p class="mut">${ovr()>=68?"Kamu masuk radar timnas! Mainkan laga internasional untuk menambah caps.":"Butuh OVR 68+ untuk dipanggil timnas. OVR kamu sekarang "+ovr()+"."}</p>
+ <button class="btn btnG" ${ovr()<68?"disabled":""} onclick="startMatch(true)">Main untuk Timnas</button></div>`;
+}
+function trophyHTML(){
+ const hall=[...S.hall].sort((a,b)=>b.legend-a.legend);
+ const fake=[{name:"Legenda Nusantara",legend:420},{name:"Bintang Oranje",legend:350},{name:"Raja Iberia",legend:300}];
+ const board=[...fake,...hall,{name:S.name+" (kamu)",legend:Math.round(S.legend)}].sort((a,b)=>b.legend-a.legend).slice(0,10);
+ return `<h1>${t("Trofi")}</h1><p class="sub">Lemari trofi, penghargaan, dan peringkat Poin Legenda (lokal di HP ini).</p>
+ <div class="card"><h3>Lemari Trofi</h3>
+ ${S.trophies.length?S.trophies.map(x=>`<div class="trophy">${trophySVG(x.color)}<div><b>${x.name}</b><div class="mut">${x.detail}</div></div></div>`).join(""):'<p class="mut">Belum ada trofi. Juara liga, piala benua, dan penghargaan musim akan tampil di sini.</p>'}</div>
+ <div class="card"><h3>Penghargaan</h3>
+ ${S.awards.length?S.awards.map(x=>`<div class="trophy">${trophySVG("#c0c8d0")}<div><b>${x.name}</b><div class="mut">${x.detail}</div></div></div>`).join(""):'<p class="mut">Penghargaan akhir musim: Pemain Terbaik, Wonderkid, Sepatu Emas, dan lainnya.</p>'}</div>
+ <div class="card"><h3>Leaderboard Poin Legenda (Lokal)</h3><table>
+ ${board.map((r,i)=>`<tr class="${r.name.includes("(kamu)")?"me":""}"><td>${i+1}</td><td>${r.name}</td><td class="n"><b>${Math.round(r.legend)}</b></td></tr>`).join("")}</table></div>
+ <div class="card"><h3>Hall of Fame Kariermu</h3>
+ ${hall.length?hall.map(h=>`<div class="kv"><span>${h.name} • ${h.club} • ${h.goals} gol</span><b>${Math.round(h.legend)} poin</b></div>`).join(""):'<p class="mut">Karier yang pensiun akan tercatat di sini, lalu generasi berikutnya melanjutkan.</p>'}</div>`;
+}
+/* ============ ACTIONS ============ */
+function needEnergy(){if(S.energy<=0){toast("Energi habis. Main pertandingan untuk lanjut minggu berikutnya.");return false}return true}
+function trainAttr(k){
+ if(!needEnergy())return;S.energy--;const gain=(Math.random()<.35?2:1)+(S.staff>=2&&Math.random()<.3?1:0);
+ S.attrs[k]=clamp(S.attrs[k]+gain,30,99);S.fitness=clamp(S.fitness-6+S.staff,5,100);S.trust=clamp(S.trust+1,0,100);
+ sfx.up();toast(ATTRS.find(a=>a[0]===k)[1]+" +"+gain+" → "+Math.round(S.attrs[k]));save();render();
+}
+function rest(){if(!needEnergy())return;S.energy--;S.fitness=clamp(S.fitness+22+S.staff*3,0,100);S.morale=clamp(S.morale+6,0,100);sfx.click();toast("Bugar kembali! Kebugaran "+Math.round(S.fitness)+"%");save();render()}
+function social(){if(!needEnergy())return;S.energy--;const f=rnd(80,400)+Math.round(S.fans*.02);S.fans+=f;S.coins+=rnd(3,10);S.morale=clamp(S.morale+4,0,100);sfx.coin();toast("Konten viral! +"+f.toLocaleString("id-ID")+" penggemar");save();render()}
+function tactic(){if(!needEnergy())return;S.energy--;S.trust=clamp(S.trust+8,0,100);sfx.up();toast("Pelatih makin percaya: "+Math.round(S.trust)+"%");save();render()}
+function buyLife(kind){
+ const cost={housing:(S.housing+1)*25000000,staff:(S.staff+1)*8000000,business:(S.business+1)*15000000}[kind];
+ if(S.money<cost){toast("Uang belum cukup. Butuh "+fmt(cost));sfx.miss();return}
+ S.money-=cost;S[kind]++;S.morale=clamp(S.morale+8,0,100);S.fans+=rnd(200,900);
+ feed("Upgrade hidup: "+(kind==="housing"?HOUSING[S.housing]:kind==="staff"?STAFF[S.staff]:BIZ[S.business])+".");
+ sfx.coin();toast("Berhasil!");save();render();
+}
+function negotiate(){
+ const chance=clamp((S.trust-30)/100+(ovr()-55)/100,.1,.9);
+ if(Math.random()<chance){const up=Math.round(S.wage*rnd(15,40)/100);S.wage+=up;S.contract=Math.max(S.contract,2);toast("Kontrak baru! Gaji naik ke "+fmt(S.wage)+"/minggu");feed("Negosiasi berhasil, gaji naik.");sfx.coin()}
+ else{S.trust=clamp(S.trust-6,0,100);toast("Klub menolak. Naikkan performa & kepercayaan pelatih dulu.");sfx.miss()}
+ save();render();
+}
+function transferOffers(){
+ const cur=league(S.leagueId);const offers=[];
+ LEAGUES.filter(l=>l.id!==S.leagueId).forEach(l=>{
+   const need=l.tier===3?68:l.tier===2?58:0;
+   if(ovr()>=need-6&&Math.random()<.75)offers.push({league:l,club:pick(l.clubs),wage:Math.round(S.wage*(1.2+l.tier*.45)*rnd(90,130)/100)});
+ });
+ offers.sort((a,b)=>b.wage-a.wage);
+ showSheet(`<h2>Tawaran Transfer</h2><p class="mut">OVR kamu ${ovr()} di ${cur.name}. ${offers.length?"Klub berikut berminat:":"Belum ada tawaran. Naikkan OVR dan cetak gol lebih banyak."}</p>
+ ${offers.slice(0,4).map((o,i)=>`<div class="card"><b>${o.club}</b><div class="mut">${o.league.name} • ${o.league.country}</div>
+ <div class="kv"><span>Tawaran gaji</span><b>${fmt(o.wage)}/minggu</b></div>
+ <button class="btn btnG" onclick="acceptTransfer('${o.league.id}','${o.club.replace(/'/g,"")}',${o.wage})">Terima & Pindah</button></div>`).join("")}
+ <button class="btn btn2" onclick="closeSheet()">Tetap di ${S.club}</button>`);
+}
+function acceptTransfer(lid,club,wage){
+ S.leagueId=lid;S.club=club;S.wage=wage;S.contract=3;S.trust=50;S.table=newTable(league(lid));S.scorers=newScorers();S.week=1;
+ S.fans+=rnd(500,3000);feed("TRANSFER! Resmi bergabung dengan "+club+" ("+league(lid).name+").");
+ closeSheet();sfx.goal();toast("Selamat datang di "+club+"!");save();tab="home";render();
+}
+function resetGame(){showSheet(`<h2>Hapus Karier?</h2><p class="mut">Progres karier ini dihapus dari HP. Hall of Fame tetap tersimpan.</p>
+<button class="btn" style="background:var(--red);color:#fff" onclick="localStorage.removeItem(KEY);S=null;closeSheet();render()">Ya, Hapus</button>
+<button class="btn btn2" onclick="closeSheet()">Batal</button>`)}
+function retire(){
+ const entry={name:S.name,club:S.club,goals:S.goals,legend:S.legend,season:S.season};
+ const hall=JSON.parse(localStorage.getItem("ptg_hall")||"[]");hall.push(entry);localStorage.setItem("ptg_hall",JSON.stringify(hall));
+ const gen=S.generation,legend=S.legend;
+ showSheet(`<h2>Pensiun sebagai Legenda</h2><div class="center">${trophySVG("#ffd94d")}</div>
+ <p class="center"><b>${S.name}</b><br><span class="mut">${S.apps} penampilan • ${S.goals} gol • ${S.caps} caps timnas<br>${Math.round(legend)} Poin Legenda tercatat di Hall of Fame.</span></p>
+ <p class="mut center">Generasi berikutnya mulai dari akademi usia 16, membawa nama besar keluarga.</p>
+ <button class="btn btnG" onclick="nextGen(${gen},${Math.round(legend)})">Mulai Generasi Berikutnya</button>`);
+}
+function nextGen(gen,legend){const keep={generation:gen};S={generation:gen};closeSheet();render();toast("Buat pemain generasi "+(gen+1))}
+function showSettings(){
+ showSheet(`<h2>${t("Pengaturan")}</h2>
+ <div class="switch"><span>${t("Musik")}</span><button class="tgl ${musicOn?"on":""}" onclick="toggleMusic()"><i></i></button></div>
+ <div class="switch"><span>${t("Efek Suara")}</span><button class="tgl ${sfxOn?"on":""}" onclick="toggleSfx()"><i></i></button></div>
+ <div class="switch"><span>${t("Bahasa")}: ${LANG==="id"?"Indonesia":"English"}</span><button class="btn btn2" style="width:auto;padding:10px 18px;margin:0" onclick="toggleLang()">${LANG==="id"?"EN":"ID"}</button></div>
+ <div class="switch"><span>Kesulitan: ${DIFF[S.diff].name}</span><span class="mut">poin legenda x${DIFF[S.diff].legend}</span></div>
+ <p class="mut">Progres tersimpan otomatis di perangkat ini. Leaderboard bersifat lokal (bukan online) pada tahap 1.</p>
+ <button class="btn btn2" onclick="closeSheet()">${t("Lanjut")}</button>`);
+}
+function toggleMusic(){musicOn=!musicOn;localStorage.setItem("ptg_music",musicOn?"1":"0");if(musicOn)startMusic();else stopMusic();showSettings()}
+function toggleSfx(){sfxOn=!sfxOn;localStorage.setItem("ptg_sfx",sfxOn?"1":"0");if(sfxOn)sfx.click();showSettings()}
+function toggleLang(){LANG=LANG==="id"?"en":"id";localStorage.setItem("ptg_lang",LANG);document.documentElement.lang=LANG;closeSheet();render()}
+function showSheet(html){$("sheet").innerHTML=html;$("overlay").classList.add("show")}
+function closeSheet(){$("overlay").classList.remove("show");stopNeedle()}
+/* ============ MATCH ============ */
+let M=null,needleTimer=null,needlePos=0,needleDir=1;
+function stopNeedle(){if(needleTimer)cancelAnimationFrame(needleTimer);needleTimer=null}
+function startMatch(intl){
+ const lg=league(S.leagueId);
+ const opp=intl?pick(["Garuda Nusantara","Timnas Sakura","Timnas Oranje","Timnas Iberia"]):pick(lg.clubs.filter(c=>c!==S.club));
+ M={intl,opp,minute:0,myGoals:0,myAssists:0,moment:0,team:0,oppGoals:0,rating:6.0,log:[]};
+ sfx.whistle();momentIntro();
+}
+function momentIntro(){
+ const types=S.pos==="GK"?["save","save","instinct"]:["timing","aim","instinct"];
+ if(M.moment>=3)return finishMatch();
+ const type=types[M.moment];M.type=type;M.minute=[18,52,84][M.moment];
+ const title={timing:"Momen Penentu — Bar Timing",aim:"Bidik Tembakan",instinct:"Insting",save:"Penyelamatan!"}[type];
+ const desc={timing:"Tekan TENDANG saat jarum di zona hijau untuk tembakan sempurna.",
+  aim:"Ketuk titik di gawang untuk menembak. Hindari kiper, incar sudut!",
+  instinct:"Peluang datang cepat. Pilih keputusanmu!",
+  save:"Penyerang lawan menembak! Ketuk sisi gawang untuk menyelamatkan."}[type];
+ let body="";
+ if(type==="timing")body=`<div class="pitch"></div><div class="timing"><div id="needle"></div></div>
+  <button class="btn btnG" onclick="shootTiming()">TENDANG!</button>`;
+ if(type==="aim"||type==="save")body=`<div class="goal" id="goalbox" onclick="shootAim(event)"><div class="net"></div>
+  <div id="keeper">${avatarSVG(64)}</div><div id="aimdot" style="display:none"></div></div>
+  <p class="mut center">${type==="aim"?"Ketuk area gawang untuk menembak":"Ketuk sisi yang akan kamu jaga"}</p>`;
+ if(type==="instinct")body=`<div class="pitch"></div>
+  <button class="btn btnG" onclick="instinct('shoot')">Tembak Langsung</button>
+  <button class="btn" onclick="instinct('pass')">Umpan ke Rekan</button>
+  <button class="btn btn2" onclick="instinct('dribble')">Dribel Lewati Bek</button>`;
+ showSheet(`<p class="mut">${M.intl?"Laga Timnas":"Pertandingan Liga"} • Menit ${M.minute}' • ${S.club} vs ${M.opp}</p>
+ <h2>${title}</h2><p class="mut">${desc}</p>
+ <div class="score">${M.team} — ${M.oppGoals}</div>${body}
+ <p class="mut center">Momen ${M.moment+1}/3 • Rating sementara ${M.rating.toFixed(1)}</p>`);
+ if(type==="timing")runNeedle();
+ if(type==="aim"||type==="save"){const k=$("keeper");let side=0;M.keeperTimer=setInterval(()=>{side=side?0:1;if(k)k.style.left=side?"68%":"32%"},650)}
+}
+function runNeedle(){
+ needlePos=0;needleDir=1;const speed=1.5+DIFF[S.diff].opp*.06+(M.moment*.35);
+ const step=()=>{needlePos+=needleDir*speed;if(needlePos>=100){needlePos=100;needleDir=-1}if(needlePos<=0){needlePos=0;needleDir=1}
+  const n=$("needle");if(n)n.style.left=`calc(${needlePos}% - 3px)`;needleTimer=requestAnimationFrame(step)};
+ step();
+}
+function momentResult(good,text,goal,assist){
+ stopNeedle();if(M.keeperTimer)clearInterval(M.keeperTimer);
+ if(goal){M.team++;M.myGoals++;M.rating+=1.1;sfx.goal()}
+ else if(assist){M.team++;M.myAssists++;M.rating+=.8;sfx.goal()}
+ else if(good){M.rating+=.45;sfx.up()}
+ else{M.rating-=.35;sfx.miss()}
+ M.log.push(`Menit ${M.minute}': ${text}`);
+ showSheet(`<div class="center"><h2>${goal?"GOOOL!":assist?"ASSIST!":good?"Bagus!":"Sayang sekali"}</h2>
+ <p>${text}</p><div class="score">${S.club} ${M.team} — ${M.oppGoals} ${M.opp}</div>
+ <p class="mut">Rating sementara ${M.rating.toFixed(1)}</p>
+ <button class="btn btnG" onclick="nextMoment()">${M.moment>=2?"Selesaikan Pertandingan":"Momen Berikutnya"}</button></div>`);
+}
+function nextMoment(){M.moment++;momentIntro()}
+function shootTiming(){
+ const zone=Math.abs(needlePos-50);
+ const skill=(S.attrs.sho+S.attrs.dri)/2;
+ if(zone<=8||(zone<=14&&Math.random()*100<skill))momentResult(true,"Tembakan melengkung ke pojok gawang, kiper tak berdaya!",true,false);
+ else if(zone<=22)momentResult(true,"Tembakan keras ditepis kiper, sepak pojok untuk timmu.",false,false);
+ else momentResult(false,"Tembakan melambung jauh di atas mistar.",false,false);
+}
+function shootAim(ev){
+ const box=$("goalbox"),r=box.getBoundingClientRect();
+ const x=(ev.clientX-r.left)/r.width,y=(ev.clientY-r.top)/r.height;
+ const dot=$("aimdot");if(dot){dot.style.display="block";dot.style.left=(x*100)+"%";dot.style.top=(y*100)+"%";}
+ const keeperSide=$("keeper")?parseFloat($("keeper").style.left||"50"):50;
+ if(M.type==="save"){
+   const shotSide=Math.random()<.5?.22:.78;
+   const saved=Math.abs(x-shotSide)<.3;
+   if(saved)momentResult(true,"Penyelamatan gemilang! Bola ditepis keluar.",false,false);
+   else{M.oppGoals++;momentResult(false,"Bola masuk ke sisi lain. Gol untuk lawan.",false,false)}
+   return;
+ }
+ const corner=(x<.22||x>.78)&&y<.75;
+ const nearKeeper=Math.abs(x*100-keeperSide)<16&&y>.45;
+ const skill=S.attrs.sho;
+ if(corner&&Math.random()*100<skill+25)momentResult(true,"Tembakan ke sudut mati gawang. Gol berkelas!",true,false);
+ else if(nearKeeper)momentResult(false,"Tembakan terlalu dekat kiper, mudah ditangkap.",false,false);
+ else if(Math.random()*100<skill)momentResult(true,"Tembakan mendatar masuk ke gawang!",true,false);
+ else momentResult(true,"Kiper menepis, bola rebound jadi peluang rekanmu.",false,Math.random()<.4);
+}
+function instinct(choice){
+ const a=S.attrs;
+ if(choice==="shoot"){const p=a.sho*.75;Math.random()*100<p?momentResult(true,"Insting tajam! Tembakan first-time masuk.",true,false):momentResult(false,"Tembakan terburu-buru, melebar.",false,false)}
+ if(choice==="pass"){const p=a.pas*.85;Math.random()*100<p?momentResult(true,"Umpan terobosan membelah pertahanan, rekanmu mencetak gol!",false,true):momentResult(false,"Umpan dipotong bek lawan.",false,false)}
+ if(choice==="dribble"){const p=(a.dri+a.pac)/2*.85;Math.random()*100<p?momentResult(true,"Melewati dua bek lalu menembak masuk!",true,false):momentResult(false,"Kehilangan bola saat dribel.",false,false)}
+}
+function finishMatch(){
+ // simulasi sisa skor + klasemen minggu ini
+ const lg=league(S.leagueId);
+ const teamStr=(S.table.find(r=>r.club===S.club)||{str:60}).str;
+ if(!M.intl){
+   if(Math.random()<.45)M.team+=rnd(0,2);
+   M.oppGoals+=Math.random()<.55?rnd(0,2):0;
+   simWeek(M.team,M.oppGoals,M.opp);
+ }else if(Math.random()<.4)M.oppGoals+=rnd(0,1);
+ M.rating=clamp(M.rating+(M.team>M.oppGoals?.3:M.team<M.oppGoals?-.2:0),4.5,10);
+ const win=M.team>M.oppGoals,draw=M.team===M.oppGoals;
+ // update pemain
+ S.apps++;S.seasonApps++;S.goals+=M.myGoals;S.seasonGoals+=M.myGoals;
+ S.assists+=M.myAssists;S.seasonAssists+=M.myAssists;S.ratingSum+=M.rating;
+ S.fitness=clamp(S.fitness-rnd(12,20)+S.staff*2,5,100);
+ S.morale=clamp(S.morale+(win?10:draw?3:-7),0,100);
+ S.trust=clamp(S.trust+(M.rating>=7.5?7:M.rating>=6.5?3:-4),0,100);
+ S.fans+=Math.round(M.myGoals*rnd(150,500)+M.myAssists*rnd(60,200)+(win?120:20));
+ S.coins+=M.myGoals*10+M.myAssists*6+(win?8:3);
+ S.legend+=(M.myGoals*6+M.myAssists*4+(win?3:1)+(M.rating>=8?5:0))*DIFF[S.diff].legend;
+ if(M.intl){S.caps++;S.intlGoals+=M.myGoals;S.legend+=4*DIFF[S.diff].legend;feed("Membela timnas vs "+M.opp+": "+M.team+"-"+M.oppGoals+(M.myGoals?", cetak "+M.myGoals+" gol!":"."))}
+ // ekonomi mingguan
+ let income=S.wage+(S.business?S.business*rnd(2000000,5000000):0);
+ let cost=300000+S.housing*700000+S.staff*500000;
+ S.money+=income-cost;
+ sfx.whistle();
+ const summary=`<div class="center"><p class="mut">${M.intl?"Laga Timnas":"Hasil Pertandingan"} • ${t("Minggu")} ${S.week}</p>
+ <div class="score">${M.team} — ${M.oppGoals}</div>
+ <p><b>${S.club}</b> vs ${M.opp}<br><span class="mut">${win?"Kemenangan!":draw?"Imbang.":"Kekalahan."} Rating kamu ${M.rating.toFixed(1)} • ${M.myGoals} gol • ${M.myAssists} assist</span></p></div>
+ <div class="card feed">${M.log.map(l=>`<div>${l}</div>`).join("")}
+ <div class="kv"><span>Gaji + bisnis minggu ini</span><b>+${fmt(income)}</b></div>
+ <div class="kv"><span>Biaya hidup</span><b>-${fmt(cost)}</b></div></div>`;
+ if(M.intl){showSheet(summary+`<button class="btn btnG" onclick="closeSheet();save();render()">Kembali ke Klub</button>`);save();return}
+ // maju minggu / akhir musim
+ S.week++;S.energy=5;
+ if(S.week>20){endSeason(summary)}
+ else{showSheet(summary+`<button class="btn btnG" onclick="closeSheet();save();tab='home';render()">Lanjut Minggu ${S.week}</button>`)}
+ save();
+}
+function simWeek(myScore,oppScore,oppName){
+ const rows=S.table;const me=rows.find(r=>r.club===S.club),op=rows.find(r=>r.club===oppName);
+ const apply=(r,gf,ga)=>{r.gf+=gf;r.ga+=ga;if(gf>ga){r.w++;r.pts+=3}else if(gf===ga){r.d++;r.pts+=1}else r.l++};
+ if(me&&op){apply(me,myScore,oppScore);apply(op,oppScore,myScore)}
+ const others=rows.filter(r=>r.club!==S.club&&r.club!==oppName);
+ for(let i=0;i+1<others.length;i+=2){const a=others[i],b=others[i+1];
+  const ga=Math.max(0,Math.round((a.str-b.str)/14+rnd(0,2.4))),gb=Math.max(0,Math.round((b.str-a.str)/14+rnd(0,2.4)));
+  apply(a,ga,gb);apply(b,gb,ga)}
+ S.scorers.forEach(s=>{if(Math.random()<.55)s.goals+=rnd(0,2)});
+}
+function endSeason(summary){
+ const sorted=[...S.table].sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga));
+ const pos=sorted.findIndex(r=>r.club===S.club)+1;
+ const lg=league(S.leagueId);let notes=[];
+ if(pos===1){S.trophies.push({name:"Juara "+lg.name,detail:"Musim "+S.season+" bersama "+S.club,color:"#ffd94d"});S.legend+=60*DIFF[S.diff].legend;S.coins+=100;notes.push("JUARA LIGA! Trofi masuk lemari.")}
+ if(pos<=4){S.continental=true;notes.push("Finis "+pos+" besar: lolos kompetisi benua musim depan!");S.legend+=15*DIFF[S.diff].legend}
+ else S.continental=false;
+ if(S.seasonGoals>=S.target.goals){S.coins+=50;S.money+=10000000;notes.push("Target musim tercapai! Bonus "+fmt(10000000)+" + 50 koin.")}
+ else notes.push("Target musim belum tercapai ("+S.seasonGoals+"/"+S.target.goals+" gol).");
+ const avg=S.seasonApps?S.ratingSum/Math.max(1,S.apps):6;
+ if(avg>=7.3){S.awards.push({name:"Pemain Terbaik Musim",detail:"Musim "+S.season+" • rating "+avg.toFixed(2)});notes.push("Penghargaan Pemain Terbaik Musim!")}
+ if(S.age<=20&&S.seasonGoals>=4){S.awards.push({name:"Wonderkid Musim Ini",detail:"Musim "+S.season+" • usia "+S.age});notes.push("Penghargaan Wonderkid!")}
+ const topScorer=Math.max(...S.scorers.map(s=>s.goals));
+ if(S.seasonGoals>=topScorer&&S.seasonGoals>0){S.awards.push({name:"Sepatu Emas "+lg.name,detail:"Musim "+S.season+" • "+S.seasonGoals+" gol"});notes.push("Sepatu Emas! Top skor liga.")}
+ if(S.continental&&Math.random()<.5){S.trophies.push({name:"Piala Benua",detail:"Musim "+S.season+" bersama "+S.club,color:"#4dc3ff"});notes.push("Menjuarai Piala Benua!");S.legend+=40*DIFF[S.diff].legend}
+ feed("Musim "+S.season+" selesai: finis peringkat "+pos+" di "+lg.name+".");
+ // musim baru
+ S.season++;S.week=1;S.energy=5;S.age++;S.seasonGoals=0;S.seasonAssists=0;S.seasonApps=0;
+ S.contract--;S.table=newTable(lg);S.scorers=newScorers();
+ S.target={goals:clamp(4+Math.round(ovr()/12),5,18),desc:"Cetak "+clamp(4+Math.round(ovr()/12),5,18)+" gol musim ini"};
+ if(S.age>=30){Object.keys(S.attrs).forEach(k=>S.attrs[k]=clamp(S.attrs[k]-rnd(0,2),30,99));notes.push("Usia "+S.age+": atribut mulai menurun perlahan.")}
+ if(S.contract<=0){S.contract=1;notes.push("Kontrak habis! Klub memperpanjang 1 musim. Cek tawaran transfer di menu Hidup.")}
+ showSheet(summary+`<div class="card"><h3>Akhir Musim ${S.season-1}</h3>
+ <p>Peringkat akhir: <b style="color:var(--gold)">${pos}</b> dari ${sorted.length} klub</p>
+ ${notes.map(n=>`<div class="kv"><span>${n}</span></div>`).join("")}
+ <p class="mut">Sekarang usia ${S.age} tahun, masuk musim ${S.season}.</p></div>
+ ${S.age>=38?`<button class="btn" onclick="retire()">Pensiun sebagai Legenda</button>`:`<button class="btn btnG" onclick="closeSheet();save();tab='home';render()">Mulai Musim ${S.season}</button>`}`);
+}
+/* ============ INIT + AUTOTEST ============ */
+load();render();
+if(new URLSearchParams(location.search).get("demo")==="1"){
+ createCareer("Raka Pratama");S.age=19;S.season=3;S.week=12;S.goals=27;S.assists=14;S.apps=58;S.seasonGoals=9;S.seasonAssists=5;S.seasonApps=11;S.ratingSum=430;S.fans=48200;S.coins=340;S.legend=186;S.money=145000000;S.wage=18000000;S.caps=6;S.intlGoals=3;
+ Object.assign(S.attrs,{pac:78,sho:80,pas:72,dri:79,def:42,phy:68});S.trust=82;S.morale=88;S.fitness=91;
+ S.trophies=[{name:"Juara Liga Nusantara",detail:"Musim 2 bersama Yogyakarta Mataram",color:"#ffd94d"}];
+ feed("Gol kemenangan di menit 89! Penggemar memadati stadion.");feed("Dipanggil timnas untuk laga internasional berikutnya.");render();
+}
+document.addEventListener("pointerdown",()=>{if(musicOn&&S)startMusic()},{once:true});
+if(new URLSearchParams(location.search).get("autotest")==="1"){
+ const out=[];
+ try{
+  createSel={pos:"ST",talent:"finisher",academy:"Indonesia",diff:"normal",skin:"#c68850",hair:"#1a120b",jersey:"#e63329"};
+  createCareer("Tes Pemain");out.push("create:"+S.club+":ovr"+ovr());
+  const e0=S.energy,a0=S.attrs.sho;trainAttr("sho");out.push("train:energy"+e0+"->"+S.energy+",sho"+a0+"->"+S.attrs.sho);
+  rest();social();tactic();out.push("actions:energy"+S.energy+",fans"+S.fans);
+  startMatch(false);out.push("match vs "+M.opp);
+  needlePos=50;shootTiming();out.push("timing goals="+M.myGoals);
+  nextMoment();shootAim({clientX:innerWidth*.1,clientY:200});out.push("aim done moment="+M.moment);
+  nextMoment();instinct("pass");out.push("instinct done");
+  const w0=S.week;finishMatch();out.push("finish week"+w0+"->"+S.week+",apps"+S.apps+",energy"+S.energy);
+  save();const saved=localStorage.getItem(KEY);S=null;load();out.push("reload:"+(S&&S.name)+",week"+S.week+",savedBytes"+saved.length);
+  toggleMusic();toggleMusic();toggleSfx();toggleSfx();out.push("sound toggles ok music="+musicOn+" sfx="+sfxOn);
+  go("league");go("life");go("trophy");go("home");out.push("tabs ok");
+  out.push("AUTOTEST PASS");
+ }catch(err){out.push("AUTOTEST FAIL: "+err.message+" "+err.stack)}
+ document.title=out.join(" | ");
+ const d=document.createElement("pre");d.id="autotest";d.textContent=out.join("\n");document.body.appendChild(d);
+}
+</script></body></html>
