@@ -34,3 +34,17 @@ staf dokter/fisio/pelatih/koki/sopir/manajer media/keamanan; bisnis barbershop,
 warung kopi, toko jersey, gym, kos, properti sewa dengan risiko dan upgrade;
 tabungan, investasi reksa dana/saham, utang bank, event hidup. Menu Hidup tab
 Uang/Belanja/Aset/Bisnis/Staf/Keluarga. Save v1.2 termigrasi otomatis.
+
+## v1.4.0
+Dunia Hidup 3D sungguhan (Three.js/WebGL): tab Kota 3D dengan rumah sesuai
+tempat tinggal, kendaraan milik, bank, bisnis, jalan, pohon, lampu, mobil
+lalu-lalang, siang/malam. Uang jadi gedung bank + ATM 3D, Belanja jadi
+showroom dengan model kendaraan/barang/rumah berputar sebelum beli, Aset jadi
+eksterior rumah + garasi berisi kendaraan milik dan interior (sofa, TV, tempat
+tidur, dapur, lemari trofi), Bisnis jadi jalan usaha dengan pelanggan, Staf
+jadi kantor tim dengan karakter per peran, Keluarga jadi kampung halaman dengan
+lapangan yang dibangun. Karier punya ruang trofi 3D, Peringkat podium 3D,
+Profil karakter pemain 3D selebrasi. Kamera bisa digeser/diputar/zoom, tombol
+Putar/Dekat/Jauh/Siang-Malam, ketuk objek untuk info/beli. Aset baru dibeli
+langsung muncul di 3D. Ekonomi v1.3 dan stadion/penalti 3D tetap jalan,
+save lama termigrasi.
