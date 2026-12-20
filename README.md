@@ -11,3 +11,13 @@ Mulai dari akademi usia 16, latihan, pertandingan momen timing, transfer, timnas
 Tampilan dark navy, bottom nav Minggu/Karier/Hidup/Peringkat/Profil, adu penalti
 (pilih arah + bar zona hijau), Karier Klasemen/Top skor/Assist, Malam Penghargaan
 dibuka satu per satu, dan Lokagram dengan komentar fans yang bisa dibalas.
+
+## v1.2.0
+Stadion 3D sungguhan (Three.js/WebGL, dibundel offline): adu penalti 3D,
+tembakan penentu 3D, serangan balik 3D, penyelamatan GK 3D, kamera bergerak,
+kualitas grafis Rendah/Sedang/Tinggi. Data 22 liga dan 220 klub fiktif,
+akademi 13 negara, mulai usia 14/16 naik Akademi-U23-Senior. Piala domestik,
+Pra Musim, Piala Super, kompetisi benua Eropa/Asia/ASEAN/Amerika, Piala Dunia
+Antarklub, Piala Dunia tiap 4 musim, turnamen timnas, 9 penghargaan musim,
+belanja kota klub, target musim dan ancaman kontrak, tawaran akhir karier
+Arab/Amerika. Langsung main tanpa daftar, progres tersimpan lokal.
