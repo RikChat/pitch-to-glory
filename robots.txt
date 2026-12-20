@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://pitch-to-glory.vercel.app/sitemap.xml
