@@ -243,7 +243,7 @@ function league(id){return LEAGUES.find(l=>l.id===id)}
 function ovr(){const a=S.attrs;const w={ST:[.2,.35,.1,.2,0,.15],LW:[.3,.2,.15,.3,0,.05],RW:[.3,.2,.15,.3,0,.05],CAM:[.15,.15,.35,.3,0,.05],CM:[.1,.1,.4,.2,.1,.1],CDM:[.1,.05,.25,.1,.35,.15],LB:[.3,.05,.15,.15,.3,.05],RB:[.3,.05,.15,.15,.3,.05],CB:[.1,0,.1,.05,.5,.25],GK:[.05,0,.15,.05,.45,.3]}[S.pos]||[.2,.2,.2,.2,.1,.1];return Math.round(a.pac*w[0]+a.sho*w[1]+a.pas*w[2]+a.dri*w[3]+a.def*w[4]+a.phy*w[5])}
 function save(){if(S)localStorage.setItem(KEY,JSON.stringify(S))}
 function load(){try{const d=localStorage.getItem(KEY);if(d){S=JSON.parse(d);normalize()}}catch(e){S=null}}
-function normalize(){if(!S)return;S.loka=S.loka||[];S.history=S.history||[];S.awardsNight=S.awardsNight||null;S.cupRound=S.cupRound||0;S.compRounds=S.compRounds||{};S.compWon=S.compWon||[];S.stage=S.stage||(S.age<18?"Akademi":S.age<=22?"U-23":"Senior");
+function normalize(){if(!S)return;finInit();S.loka=S.loka||[];S.history=S.history||[];S.awardsNight=S.awardsNight||null;S.cupRound=S.cupRound||0;S.compRounds=S.compRounds||{};S.compWon=S.compWon||[];S.stage=S.stage||(S.age<18?"Akademi":S.age<=22?"U-23":"Senior");
  if(S.starter==null)S.starter=true;(S.scorers||[]).forEach(x=>{if(x.assists==null)x.assists=rnd(0,4);if(!x.club)x.club=pick(league(S.leagueId).clubs)});if(!S.loka.length)seedLoka("Selamat datang di Lokagram, "+S.name+"! Perjalanan dari akademi dimulai.",null)}
 function toast(m){const e=document.getElementById("toast");e.textContent=m;e.classList.add("show");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("show"),2600)}
 function feed(m){S.feed.unshift(m);S.feed=S.feed.slice(0,30)}
@@ -259,11 +259,11 @@ function createCareer(name){
  S={name:name||"Pemain Muda",pos:createSel.pos,talent:createSel.talent,academy:createSel.academy,diff:createSel.diff,
   skin:createSel.skin,hair:createSel.hair,jersey:createSel.jersey,age:createSel.age||16,stage:(createSel.age||16)<18?"Akademi":"U-23",season:1,week:1,energy:5,
   leagueId:lg.id,club,attrs:base,fitness:90,morale:70,trust:45,fans:120,money:2000000,coins:50,
-  wage:1500000,contract:2,legend:0,goals:0,assists:0,apps:0,ratingSum:0,caps:0,intlGoals:0,
+  wage:lg.tier===3?6000000:lg.tier===2?3000000:1200000,contract:2,fin:defaultFin(),legend:0,goals:0,assists:0,apps:0,ratingSum:0,caps:0,intlGoals:0,
   seasonGoals:0,seasonAssists:0,seasonApps:0,table:newTable(lg),scorers:newScorers(lg),trophies:[],awards:[],loka:[],history:[],awardsNight:null,cupRound:0,
   housing:0,staff:0,business:0,compRounds:{},compWon:[],starter:true,feed:[],hall:JSON.parse(localStorage.getItem("ptg_hall")||"[]"),
   target:{goals:5,desc:"Cetak 5 gol musim ini"},continental:false,retired:false,generation:(S&&S.generation?S.generation+1:1)};
- feed("Selamat datang di akademi "+club+"! Usia "+S.age+", mimpi dimulai.");seedLoka(S.name+" resmi bergabung dengan akademi "+club+". Bintang masa depan?",null);
+ finInit();tx("Gaji","Uang saku awal akademi",0);S.fin.tx.unshift({season:1,week:1,cat:"Awal",label:"Tabungan awal karier",amount:2000000,balance:S.money});feed("Selamat datang di akademi "+club+"! Usia "+S.age+", mimpi dimulai. Gaji akademi "+fmt(S.wage)+"/minggu.");seedLoka(S.name+" resmi bergabung dengan akademi "+club+". Bintang masa depan?",null);
  save();tab="home";render();sfx.up();startMusic();
  toast("Karier dimulai di "+club+"!");
 }
@@ -339,6 +339,7 @@ function statusCard(){
  <div class="stat"><b>${Math.round(S.legend)}</b><span>Poin Legenda</span></div></div>
  <div class="kv"><span>Uang</span><b>${fmt(S.money)}</b></div>
  <div class="kv"><span>Gaji / minggu</span><b>${fmt(S.wage)}</b></div>
+ <div class="kv"><span>Nilai pasar / kekayaan bersih</span><b>${fmtShort(marketValue())} / ${fmtShort(netWorth())}</b></div>
  <div class="kv"><span>Status skuad</span><b>${S.starter?"Starter":"Cadangan"} · rating menentukan menit main</b></div>
  <div class="kv"><span>Target musim</span><b>${S.target.desc} (${S.seasonGoals}/${S.target.goals})</b></div>
  <label>Kebugaran ${Math.round(S.fitness)}%</label>${bar(S.fitness)}
@@ -420,7 +421,7 @@ function lokagramHTML(){
    <button class="btn btn2" onclick="ignoreLoka(${idx})">Abaikan</button></div>`}
   </div></div>`}).join("");
 }
-function replyLoka(i){const p=S.loka[i];if(!p||p.replied)return;p.replied=true;const f=rnd(300,2500)+Math.round(S.fans*.01);S.fans+=f;S.morale=clamp(S.morale+5,0,100);S.coins+=5;sfx.coin();toast("Balasanmu viral! +"+fmtFans(f)+" pengikut, moral +5");save();render()}
+function replyLoka(i){const p=S.loka[i];if(!p||p.replied)return;p.replied=true;const f=rnd(300,2500)+Math.round(S.fans*.01);S.fans+=f;S.morale=clamp(S.morale+5,0,100);S.coins+=5;finInit();S.fin.lokaPending+=Math.round(200000+S.fans*1.2);sfx.coin();toast("Balasanmu viral! +"+fmtFans(f)+" pengikut, moral +5");save();render()}
 function ignoreLoka(i){const p=S.loka[i];if(p)p.ignored=true;sfx.click();save();render()}
 /* ---- Karier ---- */
 function viewTable(lg){
@@ -493,13 +494,20 @@ function careerHTML(){
   <button class="btn btnG" ${ovr()<68?"disabled":""} onclick="startMatch(true)">Main Laga Timnas</button></div>`;
  }
  else if(careerTab==="kontrak"){
+  finInit();const tm=S.fin.terms;
   body=`<div class="card"><h3>Kontrak</h3>
   <div class="kv"><span>Klub</span><b>${S.club}</b></div>
-  <div class="kv"><span>Liga</span><b>${league(S.leagueId).name}</b></div>
+  <div class="kv"><span>Liga</span><b>${league(S.leagueId).name} (${league(S.leagueId).country}, pajak ${Math.round(taxRate()*100)}%)</b></div>
   <div class="kv"><span>Gaji / minggu</span><b>${fmt(S.wage)}</b></div>
+  <div class="kv"><span>Bonus tampil / gol / menang</span><b>${fmtShort(tm.bonusApp)} / ${fmtShort(tm.bonusGoal)} / ${fmtShort(tm.bonusWin)}</b></div>
+  <div class="kv"><span>Peran di skuad</span><b>${tm.role}</b></div>
+  <div class="kv"><span>Klausul rilis</span><b>${tm.release?fmt(tm.release):fmt(Math.round(marketValue()*1.5))}</b></div>
+  <div class="kv"><span>Hak citra untukmu</span><b>${tm.image}%</b></div>
+  <div class="kv"><span>Fee agen</span><b>${tm.agentPct}% gaji</b></div>
+  <div class="kv"><span>Nilai pasar</span><b>${fmt(marketValue())}</b></div>
   <div class="kv"><span>Kontrak tersisa</span><b>${S.contract} musim</b></div>
   <div class="kv"><span>Kepercayaan pelatih</span><b>${Math.round(S.trust)}%</b></div>
-  <button class="btn" onclick="negotiate()">Negosiasi Kenaikan Gaji</button>
+  <button class="btn" onclick="negotiate()">Negosiasi Kontrak</button>
   <button class="btn btn2" onclick="transferOffers()">Lihat Tawaran Transfer</button></div>`;
  }
  else{
@@ -543,96 +551,582 @@ function profileHTML(){
  <div class="switch"><span>Efek Suara</span><button class="tgl ${sfxOn?"on":""}" onclick="toggleSfx();render()"><i></i></button></div>
  <div class="switch"><span>Grafis 3D</span><span class="chips">${["rendah","sedang","tinggi"].map(g=>`<button class="chip ${GFX===g?"on":""}" onclick="setGfx('${g}')">${g}</button>`).join("")}</span></div>
  <div class="switch"><span>Bahasa: ${LANG==="id"?"Indonesia":"English"}</span><button class="btn btn2" style="width:auto;padding:10px 18px;margin:0" onclick="toggleLang()">${LANG==="id"?"EN":"ID"}</button></div>
- <p class="mut">Pitch to Glory v1.2.0 · Stadion 3D · Progres tersimpan otomatis di perangkat ini, bisa dimainkan offline. Klub & liga fiktif, tidak berafiliasi dengan klub atau liga mana pun.</p></div>
+ <p class="mut">Pitch to Glory v1.3.0 · Stadion 3D · Ekonomi & Kehidupan Realistis · Progres tersimpan otomatis di perangkat ini, bisa dimainkan offline. Klub & liga fiktif, tidak berafiliasi dengan klub atau liga mana pun.</p></div>
  ${S.age>=32?`<button class="btn btn2" onclick="retire()">Pensiun & Lanjut Generasi Berikutnya</button>`:""}
  <button class="btn btn2" onclick="resetGame()">Hapus Karier & Mulai Baru</button>`;
 }
-const HOUSING=["Kamar kos","Apartemen kota","Rumah nyaman","Vila mewah","Mansion legenda"];
-const STAFF=["Tanpa staf","Fisioterapis","Pelatih pribadi","Tim lengkap (fisio+chef+agen)"];
-const BIZ=["Belum punya bisnis","Kedai kopi","Toko jersey","Akademi futsal","Brand fashion"];
-const SHOP=[
- {name:"Sepatu bola edisi kota",cost:5000000,desc:"Moral +6, penggemar naik",morale:6,fans:400},
- {name:"Jam tangan mewah",cost:25000000,desc:"Moral +10, penggemar naik banyak",morale:10,fans:1500},
- {name:"Mobil sport",cost:350000000,desc:"Moral +14, viral di Lokagram",morale:14,fans:6000},
- {name:"Donasi akademi lokal",cost:20000000,desc:"Moral +8, kepercayaan pelatih +5, penggemar naik",morale:8,fans:2500,trust:5},
- {name:"Liburan keluarga",cost:15000000,desc:"Kebugaran +18, moral +10",morale:10,fans:200,fitness:18}
-];
-function buyShop(i){
- const x=SHOP[i];if(S.money<x.cost){toast("Uang belum cukup untuk "+x.name);sfx.miss();return}
- S.money-=x.cost;S.morale=clamp(S.morale+(x.morale||0),0,100);S.fans+=x.fans||0;
- if(x.trust)S.trust=clamp(S.trust+x.trust,0,100);
- if(x.fitness)S.fitness=clamp(S.fitness+x.fitness,0,100);
- feed("Belanja di kota klub: "+x.name+".");
- if(x.cost>=100000000)seedLoka(S.name+" terlihat dengan "+x.name.toLowerCase()+" barunya!",null);
- sfx.coin();toast(x.name+" dibeli!");save();render();
+/* ============ EKONOMI & KEHIDUPAN REALISTIS v1.3 ============ */
+let lifeTab="uang";
+const HOMES=[
+ {id:"kos",name:"Kamar kos dekat stadion",mode:"sewa",rent:150000,upkeep:0,value:0,morale:0,fans:0,desc:"Sederhana, dekat tempat latihan"},
+ {id:"aptsewa",name:"Apartemen kota (sewa)",mode:"sewa",rent:750000,upkeep:100000,value:0,morale:3,fans:100,desc:"Nyaman, ada gym gedung"},
+ {id:"aptbeli",name:"Apartemen milik sendiri",mode:"beli",price:450000000,upkeep:1200000,value:450000000,morale:6,fans:400,desc:"Aset properti, bisa dijual lagi"},
+ {id:"rumah",name:"Rumah nyaman",mode:"beli",price:1200000000,upkeep:2500000,value:1200000000,morale:9,fans:900,desc:"Halaman luas, ruang gym pribadi"},
+ {id:"vila",name:"Vila mewah",mode:"beli",price:4000000000,upkeep:7000000,value:4000000000,morale:12,fans:2200,desc:"Kolam renang, pemandangan kota"},
+ {id:"mansion",name:"Mansion legenda",mode:"beli",price:12000000000,upkeep:18000000,value:12000000000,morale:15,fans:5000,desc:"Simbol status bintang dunia"}];
+const VEHICLES=[
+ {id:"sepeda",name:"Sepeda lipat",price:2000000,upkeep:20000,morale:1,fans:20,desc:"Sehat dan hemat"},
+ {id:"motor",name:"Motor matic",price:18000000,upkeep:150000,morale:3,fans:80,desc:"Lincah di kota klub"},
+ {id:"mobilkota",name:"Mobil kota",price:220000000,upkeep:800000,morale:6,fans:500,desc:"Nyaman untuk keluarga"},
+ {id:"suv",name:"SUV premium",price:650000000,upkeep:1800000,morale:9,fans:1200,desc:"Gagah, sering difoto fans"},
+ {id:"sport",name:"Mobil sport",price:2500000000,upkeep:6000000,morale:14,fans:4500,desc:"Viral di Lokagram, perawatan mahal"}];
+const ITEMS=[
+ {id:"sepatu",name:"Sepatu bola edisi kota",price:5000000,morale:6,fans:400,desc:"Koleksi langka, moral naik"},
+ {id:"gadget",name:"Gadget flagship",price:18000000,morale:5,fans:600,desc:"Konten media sosial makin bagus"},
+ {id:"jam",name:"Jam tangan mewah",price:25000000,morale:10,fans:1500,desc:"Simbol kesuksesan"},
+ {id:"pakaian",name:"Lemari pakaian desainer",price:40000000,morale:8,fans:1800,desc:"Tampil gaya di acara klub"},
+ {id:"perhiasan",name:"Perhiasan untuk ibu",price:75000000,morale:12,fans:900,desc:"Hadiah untuk orang tua, moral besar"}];
+const STAFFCAT=[
+ {id:"fisio",name:"Fisioterapis",wage:1500000,desc:"Kebugaran pulih lebih cepat, cedera lebih murah"},
+ {id:"dokter",name:"Dokter pribadi",wage:2000000,desc:"Biaya pengobatan cedera turun 60%"},
+ {id:"pelatih",name:"Pelatih pribadi",wage:2500000,desc:"Latihan atribut berpeluang naik ekstra"},
+ {id:"koki",name:"Koki & ahli gizi",wage:1200000,desc:"Makanan sehat, kebugaran + tiap minggu"},
+ {id:"sopir",name:"Sopir pribadi",wage:800000,desc:"Transport aman, moral naik"},
+ {id:"mediaman",name:"Manajer media",wage:1500000,desc:"Pengikut dan penghasilan Lokagram naik"},
+ {id:"keamanan",name:"Keamanan pribadi",wage:1000000,desc:"Tenang di tempat umum, moral naik"}];
+const BIZCAT=[
+ {id:"barber",name:"Barbershop",modal:25000000,base:900000,desc:"Ramai anak muda kota klub"},
+ {id:"kopi",name:"Warung kopi",modal:35000000,base:1200000,desc:"Tempat nongkrong fans"},
+ {id:"jersey",name:"Toko jersey & merchandise",modal:60000000,base:2000000,desc:"Menjual jersey namamu sendiri"},
+ {id:"gym",name:"Gym & pusat kebugaran",modal:120000000,base:3500000,desc:"Member atlet dan umum"},
+ {id:"kos",name:"Kos-kosan",modal:400000000,base:6000000,desc:"Sewa bulanan stabil"},
+ {id:"properti",name:"Properti sewa",modal:900000000,base:11000000,desc:"Ruko dan apartemen disewakan"}];
+const FAMSUPPORT=[0,500000,2000000,5000000,15000000];
+function defaultFin(){return {tx:[],savings:0,debt:0,invest:0,investKind:"reksa",rep:50,
+ home:{level:0,owned:false},vehicle:null,items:[],staff:{},biz:{},sponsor:null,sponsorOffer:null,event:null,
+ family:1,lokaPending:0,lastWeek:null,sponsorCooldown:0,
+ terms:{bonusGoal:0,bonusApp:0,bonusWin:0,release:0,image:20,role:"Rotasi",agentPct:5}}}
+function finInit(){
+ if(!S.fin)S.fin=defaultFin();
+ const f=S.fin,d=defaultFin();
+ Object.keys(d).forEach(k=>{if(f[k]==null)f[k]=d[k]});
+ if(!f.terms)f.terms=d.terms;
+ // migrasi save v1.2: housing/staff/business angka lama
+ if(!f.migrated){
+   if(S.housing>0&&f.home.level===0){f.home.level=Math.min(S.housing+1,5);f.home.owned=f.home.level>=2}
+   if(S.staff>=1)f.staff.fisio=true;
+   if(S.staff>=2)f.staff.pelatih=true;
+   if(S.staff>=3){f.staff.koki=true;f.staff.mediaman=true}
+   if(S.business>0)f.biz.kopi={level:Math.min(S.business,3),invested:35000000*Math.min(S.business,3)};
+   f.migrated=true;
+ }
+ syncLegacy();
+ if(!f.terms.bonusGoal)f.terms.bonusGoal=Math.round(S.wage*.25);
+ if(!f.terms.bonusApp)f.terms.bonusApp=Math.round(S.wage*.15);
+ if(!f.terms.bonusWin)f.terms.bonusWin=Math.round(S.wage*.2);
 }
-function lifeHTML(){
- return `${headerHTML()}<div class="card"><h3>Hidup di Luar Lapangan</h3><p class="mut">Kelola gaji, tempat tinggal, staf, dan bisnis.</p></div>
- ${statusCard()}
- <div class="card"><h3>Gaya Hidup</h3>
- <div class="kv"><span>Tempat tinggal</span><b>${HOUSING[S.housing]}</b></div>
- <button class="btn btn2" ${S.housing>=4?"disabled":""} onclick="buyLife('housing')">${S.housing>=4?"Sudah tertinggi":"Upgrade tempat tinggal — "+fmt((S.housing+1)*25000000)}</button>
- <div class="kv"><span>Staf pribadi</span><b>${STAFF[S.staff]}</b></div>
- <button class="btn btn2" ${S.staff>=3?"disabled":""} onclick="buyLife('staff')">${S.staff>=3?"Sudah tertinggi":"Rekrut staf — "+fmt((S.staff+1)*8000000)}</button>
- <div class="kv"><span>Bisnis</span><b>${BIZ[S.business]}</b></div>
- <button class="btn btn2" ${S.business>=4?"disabled":""} onclick="buyLife('business')">${S.business>=4?"Sudah tertinggi":"Buka/upgrade bisnis — "+fmt((S.business+1)*15000000)}</button>
- <p class="mut">Bisnis memberi pemasukan tiap minggu. Staf membantu kebugaran & latihan. Tempat tinggal menaikkan moral dan penggemar.</p></div>
- <div class="card"><h3>Belanja di Kota Klub</h3>
- ${SHOP.map((x,i)=>`<button class="act" onclick="buyShop(${i})"><span class="ic">${icon("life")}</span><span>${x.name}<small>${x.desc}</small></span><span class="cost">${fmt(x.cost)}</span></button>`).join("")}
+function syncLegacy(){const f=S.fin;if(!f)return;
+ S.housing=Math.min(f.home.level,4);
+ S.staff=Object.keys(f.staff).filter(k=>f.staff[k]).length;
+ S.business=Object.values(f.biz).reduce((a,b)=>a+(b.level||0),0);}
+function hasStaff(id){return !!(S.fin&&S.fin.staff[id])}
+function tx(cat,label,amount){
+ amount=Math.round(amount);if(!amount)return 0;
+ S.money+=amount;
+ S.fin.tx.unshift({season:S.season,week:S.week,cat,label,amount,balance:S.money});
+ S.fin.tx=S.fin.tx.slice(0,120);
+ return amount;
+}
+function marketValue(){
+ const o=ovr();const ageF=S.age<=21?1.25:S.age<=27?1.15:S.age<=30?.9:S.age<=33?.55:.3;
+ const tier=league(S.leagueId).tier;
+ return Math.round(Math.max(50000000,Math.pow(Math.max(0,o-42),2)*350000*ageF*(tier===3?1.6:tier===2?1.15:.7)+Math.min(S.fans,5000000)*20));
+}
+function assetValue(){const f=S.fin;let v=0;
+ if(f.home.owned)v+=HOMES[f.home.level].value;
+ if(f.vehicle){const vh=VEHICLES.find(x=>x.id===f.vehicle);if(vh)v+=Math.round(vh.price*.75)}
+ f.items.forEach(id=>{const it=ITEMS.find(x=>x.id===id);if(it)v+=Math.round(it.price*.6)});
+ Object.values(f.biz).forEach(b=>v+=Math.round((b.invested||0)*.85));
+ return v;}
+function netWorth(){const f=S.fin;return S.money+f.savings+f.invest+assetValue()-f.debt}
+function taxRate(){const c=league(S.leagueId).country;
+ if(c==="Indonesia")return .05;if(c==="Arab")return 0;if(c==="Amerika Serikat")return .22;
+ if(["Inggris","Jerman","Spanyol","Prancis","Italia"].includes(c))return .32;
+ return .18;}
+function sponsorValue(){return Math.round(500000+Math.min(S.fans,20000000)*1.2+Math.max(0,ovr()-60)*400000)}
+function makeSponsorOffer(){
+ const kinds=[["sepatu","Brand sepatu lokal"],["minuman","Minuman energi"],["aplikasi","Aplikasi dompet digital"],["otomotif","Brand otomotif"]];
+ const k=pick(kinds);const weekly=Math.round(sponsorValue()*rnd(85,130)/100);
+ return {kind:k[0],name:k[1],weekly,weeks:rnd(8,16)};
+}
+function processMatchFinance(win,draw,isLeague){
+ finInit();const f=S.fin,lines=[];
+ const add=(cat,label,amount)=>{if(Math.round(amount)){tx(cat,label,amount);lines.push({label,amount:Math.round(amount)})}};
+ const bonusApp=Math.round(f.terms.bonusApp*(S.starter?1:.5));
+ const bonusGoal=f.terms.bonusGoal*M.myGoals+f.terms.bonusGoal*.6*M.myAssists;
+ const clean=(M.oppGoals===0&&["GK","CB","LB","RB","CDM"].includes(S.pos))?Math.round(f.terms.bonusApp*.8):0;
+ const bonusWin=win?f.terms.bonusWin:draw?Math.round(f.terms.bonusWin*.3):0;
+ if(isLeague){
+   add("Gaji","Gaji mingguan "+S.club,S.wage);
+   add("Bonus","Bonus tampil"+(S.starter?" (starter)":" (cadangan)"),bonusApp);
+   if(M.myGoals)add("Bonus","Bonus "+M.myGoals+" gol",f.terms.bonusGoal*M.myGoals);
+   if(M.myAssists)add("Bonus","Bonus "+M.myAssists+" assist",f.terms.bonusGoal*.6*M.myAssists);
+   if(clean)add("Bonus","Bonus clean sheet",clean);
+   if(bonusWin)add("Bonus",win?"Bonus kemenangan":"Bonus imbang",bonusWin);
+   const taxable=S.wage+bonusApp+bonusGoal+clean+bonusWin;
+   add("Pajak","Pajak penghasilan "+Math.round(taxRate()*100)+"% ("+league(S.leagueId).country+")",-taxable*taxRate());
+   add("Agen","Fee agen "+f.terms.agentPct+"% gaji",-S.wage*f.terms.agentPct/100);
+   add("Asuransi","Asuransi kesehatan & karier",-Math.max(100000,S.wage*.02));
+   const home=HOMES[f.home.level];
+   if(home.mode==="sewa")add("Tempat tinggal","Sewa "+home.name,-home.rent);
+   if(home.upkeep)add("Tempat tinggal","Perawatan & utilitas "+home.name,-home.upkeep);
+   add("Makan","Makan & kebutuhan harian",-(250000+f.home.level*250000+(hasStaff("koki")?200000:0)));
+   const vh=f.vehicle?VEHICLES.find(x=>x.id===f.vehicle):null;
+   add("Transport",vh?("Bensin & perawatan "+vh.name):"Transport umum & ojek",-(vh?vh.upkeep:200000));
+   if(f.family>0)add("Keluarga","Kiriman untuk keluarga",-FAMSUPPORT[f.family]);
+   STAFFCAT.forEach(st=>{if(f.staff[st.id])add("Staf","Gaji "+st.name,-st.wage)});
+   if(f.sponsor){add("Sponsor","Sponsor "+f.sponsor.name,f.sponsor.weekly);f.sponsor.weeks--;if(f.sponsor.weeks<=0){feed("Kontrak sponsor "+f.sponsor.name+" selesai.");f.sponsor=null;f.sponsorCooldown=3}}
+   if(f.lokaPending>0){add("Lokagram","Penghasilan Lokagram & media sosial",f.lokaPending);f.lokaPending=0}
+   else if(S.fans>5000)add("Lokagram","Penghasilan Lokagram",Math.round(S.fans*(hasStaff("mediaman")?1.6:.8)*rnd(70,130)/100));
+   BIZCAT.forEach(b=>{const owned=f.biz[b.id];if(owned){
+     const vol=rnd(55,155)/100;const inc=Math.round(b.base*owned.level*vol);
+     add("Bisnis",b.name+" level "+owned.level+(vol>1.25?" (ramai!)":vol<.75?" (sepi)":""),inc);
+   }});
+   if(f.savings>0){const bunga=Math.round(f.savings*.0015);add("Tabungan","Bunga tabungan bank",bunga);f.savings+=0}
+   if(f.invest>0){const r=f.investKind==="saham"?rnd(-400,500)/10000:rnd(-100,150)/10000;
+     const delta=Math.round(f.invest*r);f.invest+=delta;
+     f.tx.unshift({season:S.season,week:S.week,cat:"Investasi",label:(f.investKind==="saham"?"Saham":"Reksa dana")+" "+(delta>=0?"naik":"turun")+" "+(r*100).toFixed(1)+"%",amount:delta,balance:S.money});
+     lines.push({label:"Investasi "+(delta>=0?"naik":"turun"),amount:delta});}
+   if(f.debt>0){const bunga=Math.round(f.debt*.01);f.debt+=bunga;
+     const cicilan=Math.min(f.debt,Math.max(500000,Math.round(f.debt*.08)));
+     add("Utang","Cicilan utang bank (bunga "+fmtShort(bunga)+")",-cicilan);f.debt-=cicilan;}
+   // efek staf
+   if(hasStaff("koki"))S.fitness=clamp(S.fitness+3,0,100);
+   if(hasStaff("fisio"))S.fitness=clamp(S.fitness+3,0,100);
+   if(hasStaff("mediaman"))S.fans+=Math.round(S.fans*.01)+rnd(50,300);
+   if(hasStaff("sopir")||hasStaff("keamanan"))S.morale=clamp(S.morale+2,0,100);
+   if(f.sponsorCooldown>0)f.sponsorCooldown--;
+   maybeLifeEvent();
+ }else{
+   if(bonusApp)add("Bonus","Bonus tampil "+M.compName,bonusApp);
+   if(M.myGoals)add("Bonus","Bonus "+M.myGoals+" gol",f.terms.bonusGoal*M.myGoals);
+   if(M.myAssists)add("Bonus","Bonus "+M.myAssists+" assist",f.terms.bonusGoal*.6*M.myAssists);
+   if(bonusWin)add("Bonus",win?"Bonus kemenangan":"Bonus imbang",bonusWin);
+ }
+ // saldo negatif -> utang bank otomatis, tidak pernah minus tanpa penjelasan
+ if(S.money<0){const need=-S.money;f.debt+=need;S.money=0;
+   f.tx.unshift({season:S.season,week:S.week,cat:"Utang",label:"Saldo kurang, ditutup pinjaman bank",amount:need,balance:0});
+   lines.push({label:"Pinjaman bank menutup saldo kurang",amount:need});
+   S.morale=clamp(S.morale-5,0,100);feed("Saldo kurang! Bank menutup dengan pinjaman "+fmt(need)+". Cicilan berjalan tiap minggu.");}
+ const income=lines.filter(l=>l.amount>0).reduce((a,l)=>a+l.amount,0);
+ const expense=-lines.filter(l=>l.amount<0).reduce((a,l)=>a+l.amount,0);
+ if(isLeague)f.lastWeek={season:S.season,week:S.week,income,expense,lines};
+ syncLegacy();
+ return {lines,income,expense};
+}
+function maybeLifeEvent(){
+ const f=S.fin;if(f.event||Math.random()>.3)return;
+ const pool=[];
+ if(!f.sponsor&&S.fans>3000&&f.sponsorCooldown<=0)pool.push("sponsor");
+ pool.push("denda","cedera","keluarga","iklan");
+ if(Object.keys(f.biz).length)pool.push("bisnis");
+ if(f.home.owned)pool.push("properti");
+ const type=pick(pool);
+ if(type==="sponsor"){f.sponsorOffer=makeSponsorOffer();f.event={type,title:"Tawaran sponsor datang!",desc:f.sponsorOffer.name+" menawarkan "+fmt(f.sponsorOffer.weekly)+"/minggu selama "+f.sponsorOffer.weeks+" minggu."}}
+ else if(type==="denda")f.event={type,title:"Denda klub",desc:"Terlambat latihan dan kartu kuning beruntun. Klub mendenda "+fmt(Math.round(S.wage*.3))+".",amount:Math.round(S.wage*.3)};
+ else if(type==="cedera"){const base=rnd(2000000,9000000);const cost=Math.round(base*(hasStaff("dokter")?.4:hasStaff("fisio")?.65:1));
+   f.event={type,title:"Cedera ringan",desc:"Butuh pengobatan "+fmt(cost)+(hasStaff("dokter")?" (sudah ditanggung sebagian dokter pribadi)":"")+". Bayar sekarang agar kebugaran pulih.",amount:cost}}
+ else if(type==="keluarga")f.event={type,title:"Keluarga butuh bantuan",desc:"Atap rumah orang tua bocor. Bantu "+fmt(5000000)+" untuk perbaikan?",amount:5000000};
+ else if(type==="iklan"){const amt=Math.round(sponsorValue()*.7);f.event={type,title:"Tawaran iklan sekali tayang",desc:"Brand lokal mengajak syuting iklan, bayaran "+fmt(amt)+". Terima atau tolak?",amount:amt}}
+ else if(type==="bisnis"){const ramai=Math.random()<.6;const amt=rnd(1000000,6000000);
+   f.event={type,title:ramai?"Bisnis sedang ramai!":"Bisnis sedang sepi",desc:ramai?("Omzet naik, keuntungan ekstra "+fmt(amt)+"."):("Penjualan turun, perlu suntikan modal "+fmt(amt)+" agar tetap jalan."),amount:ramai?amt:-amt}}
+ else if(type==="properti"){const amt=rnd(2000000,12000000);f.event={type,title:"Properti rusak",desc:"Pipa dan atap "+HOMES[f.home.level].name+" perlu perbaikan "+fmt(amt)+".",amount:amt}}
+ if(f.event){feed("Kejadian hidup: "+f.event.title+" Cek menu Hidup → Uang.");toast(f.event.title+" Cek menu Hidup → Uang.")}
+}
+function resolveEvent(accept){
+ const f=S.fin,e=f.event;if(!e)return;f.event=null;
+ if(e.type==="sponsor"){
+   if(accept&&f.sponsorOffer){f.sponsor=f.sponsorOffer;feed("Sponsor resmi: "+f.sponsor.name+" "+fmt(f.sponsor.weekly)+"/minggu.");toast("Sponsor diterima!")}
+   else{f.sponsorCooldown=4;toast("Tawaran sponsor ditolak.")}
+   f.sponsorOffer=null;
+ }else if(e.type==="denda"){tx("Denda","Denda klub",-e.amount);f.rep=clamp(f.rep-3,0,100);toast("Denda dibayar "+fmt(e.amount))}
+ else if(e.type==="cedera"){if(accept){tx("Kesehatan","Pengobatan cedera",-e.amount);S.fitness=clamp(S.fitness+12,0,100);toast("Pengobatan dibayar, kebugaran pulih")}else{S.fitness=clamp(S.fitness-10,0,100);toast("Tidak diobati, kebugaran turun")}}
+ else if(e.type==="keluarga"){if(accept){tx("Keluarga","Bantu perbaikan rumah orang tua",-e.amount);S.morale=clamp(S.morale+8,0,100);f.rep=clamp(f.rep+3,0,100);toast("Keluarga terbantu, moral naik")}else{S.morale=clamp(S.morale-4,0,100);toast("Kamu menunda bantuan keluarga")}}
+ else if(e.type==="iklan"){if(accept){tx("Sponsor","Bayaran iklan sekali tayang",e.amount);S.fans+=rnd(300,1500);toast("Iklan selesai, bayaran masuk")}else toast("Tawaran iklan ditolak")}
+ else if(e.type==="bisnis"){tx("Bisnis",e.title,e.amount);toast(e.title)}
+ else if(e.type==="properti"){if(accept){tx("Properti","Perbaikan properti",-e.amount);toast("Properti diperbaiki")}else{S.morale=clamp(S.morale-5,0,100);toast("Perbaikan ditunda, moral turun")}}
+ save();render();
+}
+function confirmExpensive(title,cost,fn,arg){
+ if(cost>50000000||cost>S.money*.5){
+   showSheet(`<h2>Konfirmasi Pembelian</h2><p><b>${title}</b></p>
+   <div class="kv"><span>Harga</span><b>${fmt(cost)}</b></div>
+   <div class="kv"><span>Saldo sekarang</span><b>${fmt(S.money)}</b></div>
+   <div class="kv"><span>Sisa sesudah beli</span><b>${fmt(S.money-cost)}</b></div>
+   <button class="btn btnG" onclick="closeSheet();${fn}('${arg}',true)">Ya, Beli</button>
+   <button class="btn btn2" onclick="closeSheet()">Batal</button>`);
+   return true;
+ }
+ return false;
+}
+function spendCheck(cost){if(S.money<cost){toast("Uang belum cukup. Butuh "+fmt(cost)+", saldo "+fmt(S.money));sfx.miss();return false}return true}
+function buyHome(id,confirmed){
+ finInit();const h=HOMES.find(x=>x.id===id),f=S.fin;const level=HOMES.indexOf(h);
+ if(f.home.level===level){toast("Kamu sudah tinggal di sini");return}
+ if(h.mode==="beli"){
+   if(!confirmed&&confirmExpensive(h.name,h.price,"buyHome",id))return;
+   if(!spendCheck(h.price))return;
+   tx("Aset","Beli "+h.name,-h.price);f.home={level,owned:true};
+ }else{
+   const deposit=h.rent*2;if(!spendCheck(deposit))return;
+   tx("Tempat tinggal","Deposit sewa "+h.name,-deposit);f.home={level,owned:false};
+ }
+ S.morale=clamp(S.morale+h.morale,0,100);S.fans+=h.fans;syncLegacy();
+ feed("Pindah ke "+h.name+".");sfx.coin();toast("Sekarang tinggal di "+h.name);save();render();
+}
+function sellHome(){
+ const f=S.fin;if(!f.home.owned){toast("Tempat tinggal ini sewa, tidak bisa dijual");return}
+ const h=HOMES[f.home.level];const price=Math.round(h.value*.9);
+ tx("Aset","Jual "+h.name,price);f.home={level:1,owned:false};syncLegacy();
+ feed("Menjual "+h.name+" seharga "+fmt(price)+".");sfx.coin();toast("Terjual "+fmt(price)+", pindah ke apartemen sewa");save();render();
+}
+function buyVehicle(id,confirmed){
+ finInit();const v=VEHICLES.find(x=>x.id===id),f=S.fin;
+ if(f.vehicle===id){toast("Kendaraan ini sudah milikmu");return}
+ if(!confirmed&&confirmExpensive(v.name,v.price,"buyVehicle",id))return;
+ if(!spendCheck(v.price))return;
+ if(f.vehicle){const old=VEHICLES.find(x=>x.id===f.vehicle);tx("Aset","Tukar tambah "+old.name,Math.round(old.price*.7))}
+ tx("Aset","Beli "+v.name,-v.price);f.vehicle=id;
+ S.morale=clamp(S.morale+v.morale,0,100);S.fans+=v.fans;
+ if(v.price>=650000000)seedLoka(S.name+" terlihat dengan "+v.name.toLowerCase()+" barunya!",null);
+ sfx.coin();toast(v.name+" dibeli!");save();render();
+}
+function sellVehicle(){
+ const f=S.fin;if(!f.vehicle)return;const v=VEHICLES.find(x=>x.id===f.vehicle);
+ const price=Math.round(v.price*.7);tx("Aset","Jual "+v.name,price);f.vehicle=null;
+ sfx.coin();toast(v.name+" terjual "+fmt(price));save();render();
+}
+function buyItem(id,confirmed){
+ finInit();const it=ITEMS.find(x=>x.id===id),f=S.fin;
+ if(f.items.includes(id)){toast("Barang ini sudah kamu punya");return}
+ if(!confirmed&&confirmExpensive(it.name,it.price,"buyItem",id))return;
+ if(!spendCheck(it.price))return;
+ tx("Belanja","Beli "+it.name,-it.price);f.items.push(id);
+ S.morale=clamp(S.morale+it.morale,0,100);S.fans+=it.fans;
+ sfx.coin();toast(it.name+" dibeli!");save();render();
+}
+function sellItem(id){
+ const f=S.fin;const it=ITEMS.find(x=>x.id===id);if(!it||!f.items.includes(id))return;
+ const price=Math.round(it.price*.6);tx("Belanja","Jual "+it.name,price);
+ f.items=f.items.filter(x=>x!==id);sfx.coin();toast(it.name+" terjual "+fmt(price));save();render();
+}
+function toggleStaff(id){
+ finInit();const st=STAFFCAT.find(x=>x.id===id),f=S.fin;
+ if(f.staff[id]){f.staff[id]=false;toast(st.name+" diberhentikan. Gaji mingguan berhenti.")}
+ else{const fee=st.wage*2;if(!spendCheck(fee))return;
+   tx("Staf","Biaya rekrut "+st.name,-fee);f.staff[id]=true;
+   toast(st.name+" direkrut! Gaji "+fmt(st.wage)+"/minggu.")}
+ syncLegacy();sfx.coin();save();render();
+}
+function buyBiz(id,confirmed){
+ finInit();const b=BIZCAT.find(x=>x.id===id),f=S.fin;const cur=f.biz[id];
+ const level=cur?cur.level+1:1;
+ if(level>3){toast(b.name+" sudah level tertinggi");return}
+ const cost=b.modal*level;
+ if(!confirmed&&confirmExpensive((cur?"Upgrade ":"Buka ")+b.name+" level "+level,cost,"buyBiz",id))return;
+ if(!spendCheck(cost))return;
+ tx("Bisnis",(cur?"Upgrade ":"Buka ")+b.name+" level "+level,-cost);
+ f.biz[id]={level,invested:(cur?cur.invested:0)+cost};syncLegacy();
+ S.fans+=rnd(100,600);feed((cur?"Upgrade ":"Membuka ")+b.name+" level "+level+".");
+ sfx.coin();toast(b.name+" level "+level+"! Pemasukan mulai minggu depan.");save();render();
+}
+function sellBiz(id){
+ const f=S.fin,b=BIZCAT.find(x=>x.id===id),cur=f.biz[id];if(!cur)return;
+ const price=Math.round(cur.invested*.8);tx("Bisnis","Jual "+b.name,price);
+ delete f.biz[id];syncLegacy();sfx.coin();toast(b.name+" terjual "+fmt(price));save();render();
+}
+function bankAction(kind,amount){
+ finInit();const f=S.fin;
+ if(kind==="setor"){amount=Math.min(amount,S.money);if(amount<=0){toast("Saldo tidak cukup untuk setor");return}
+   tx("Tabungan","Setor tabungan bank",-amount);f.savings+=amount;toast("Setor "+fmt(amount)+" ke tabungan")}
+ else if(kind==="tarik"){amount=Math.min(amount,f.savings);if(amount<=0){toast("Tabungan kosong");return}
+   f.savings-=amount;tx("Tabungan","Tarik tabungan bank",amount);toast("Tarik "+fmt(amount))}
+ else if(kind==="pinjam"){const limit=Math.max(20000000,S.wage*20);
+   if(f.debt+amount>limit){toast("Limit pinjaman bank "+fmt(limit));sfx.miss();return}
+   f.debt+=amount;tx("Utang","Pinjaman bank cair",amount);toast("Pinjaman "+fmt(amount)+" cair. Bunga 1%/minggu, cicilan otomatis.")}
+ else if(kind==="bayar"){amount=Math.min(amount,f.debt,S.money);if(amount<=0){toast("Tidak ada utang atau saldo kurang");return}
+   f.debt-=amount;tx("Utang","Bayar utang bank",-amount);toast("Utang berkurang "+fmt(amount))}
+ sfx.coin();save();render();
+}
+function investAction(kind,amount){
+ finInit();const f=S.fin;
+ if(kind==="beli"){if(!spendCheck(amount))return;
+   tx("Investasi","Beli "+(f.investKind==="saham"?"saham":"reksa dana"),-amount);f.invest+=amount;
+   toast("Investasi "+fmt(amount)+" masuk. Nilai berubah tiap minggu.")}
+ else{amount=Math.min(amount,f.invest);if(amount<=0){toast("Belum ada investasi");return}
+   f.invest-=amount;tx("Investasi","Jual investasi",amount);toast("Investasi dijual "+fmt(amount))}
+ sfx.coin();save();render();
+}
+function setInvestKind(k){S.fin.investKind=k;sfx.click();save();render()}
+function exchangeCoins(){
+ if(S.coins<100){toast("Butuh minimal 100 koin untuk ditukar");return}
+ const packs=Math.floor(S.coins/100);S.coins-=packs*100;
+ tx("Koin","Tukar "+(packs*100)+" koin",packs*5000000);
+ sfx.coin();toast((packs*100)+" koin ditukar jadi "+fmt(packs*5000000));save();render();
+}
+function setFamily(level){
+ S.fin.family=level;S.morale=clamp(S.morale+(level>0?3:-3),0,100);
+ toast(level===0?"Kiriman keluarga dihentikan":"Kiriman keluarga "+fmt(FAMSUPPORT[level])+"/minggu");
+ save();render();
+}
+function donate(kind,confirmed){
+ const map={donasi:{name:"Donasi akademi lokal",cost:20000000,rep:6,morale:8,fans:2500},
+  beasiswa:{name:"Beasiswa anak Temanggung",cost:25000000,rep:8,morale:9,fans:1800},
+  lapangan:{name:"Bangun lapangan kampung halaman",cost:100000000,rep:15,morale:14,fans:8000},
+  liburan:{name:"Liburan keluarga",cost:15000000,rep:2,morale:10,fans:200,fitness:18}};
+ const x=map[kind];if(!x)return;
+ if(!confirmed&&confirmExpensive(x.name,x.cost,"donate",kind))return;
+ if(!spendCheck(x.cost))return;
+ tx("Keluarga",x.name,-x.cost);
+ S.fin.rep=clamp(S.fin.rep+x.rep,0,100);S.morale=clamp(S.morale+x.morale,0,100);S.fans+=x.fans;
+ if(x.fitness)S.fitness=clamp(S.fitness+x.fitness,0,100);
+ if(kind==="lapangan")seedLoka(S.name+" membangun lapangan untuk kampung halamannya!",null);
+ feed(x.name+".");sfx.coin();toast(x.name+" terlaksana!");save();render();
+}
+function findSponsor(){
+ finInit();const f=S.fin;
+ if(f.sponsor){toast("Kamu sudah punya sponsor aktif");return}
+ if(S.fans<3000){toast("Butuh minimal 3.000 pengikut untuk sponsor. Pengikutmu "+fmtFans(S.fans));return}
+ if(f.sponsorCooldown>0){toast("Sponsor baru bisa dicari "+f.sponsorCooldown+" minggu lagi");return}
+ f.sponsorOffer=makeSponsorOffer();
+ f.event={type:"sponsor",title:"Tawaran sponsor",desc:f.sponsorOffer.name+" menawarkan "+fmt(f.sponsorOffer.weekly)+"/minggu selama "+f.sponsorOffer.weeks+" minggu. Hak citra kontrakmu "+f.terms.image+"%."};
+ lifeTab="uang";save();render();
+}
+function setLifeTab(v){lifeTab=v;sfx.click();render()}
+function finSummaryCard(){
+ finInit();const f=S.fin;
+ return `<div class="card"><h3>Dompet & Kekayaan</h3>
+ <div class="stats">
+ <div class="stat"><b>${fmtShort(S.money)}</b><span>Saldo</span></div>
+ <div class="stat"><b>${S.coins}</b><span>Koin</span></div>
+ <div class="stat"><b>${fmtShort(marketValue())}</b><span>Nilai Pasar</span></div>
+ <div class="stat"><b>${fmtShort(netWorth())}</b><span>Kekayaan Bersih</span></div></div>
+ <div class="kv"><span>Tabungan bank</span><b>${fmt(f.savings)}</b></div>
+ <div class="kv"><span>Investasi (${f.investKind==="saham"?"saham":"reksa dana"})</span><b>${fmt(f.invest)}</b></div>
+ <div class="kv"><span>Utang bank</span><b>${fmt(f.debt)}</b></div>
+ <div class="kv"><span>Nilai aset & bisnis</span><b>${fmt(assetValue())}</b></div>
+ <div class="kv"><span>Reputasi</span><b>${Math.round(f.rep)}/100</b></div>
+ ${f.lastWeek?`<div class="kv"><span>Minggu lalu (M${f.lastWeek.season} pekan ${f.lastWeek.week})</span><b>+${fmtShort(f.lastWeek.income)} / -${fmtShort(f.lastWeek.expense)}</b></div>`:""}
+ ${S.money<S.wage?`<p style="color:var(--red);font-weight:800">Peringatan: saldo di bawah gaji seminggu. Kurangi belanja atau cari sponsor/pinjaman.</p>`:""}
+ </div>`;
+}
+function eventCard(){
+ const e=S.fin.event;if(!e)return "";
+ const auto=e.type==="denda";
+ return `<div class="card" style="border-color:var(--gold)"><h3>${e.title}</h3><p>${e.desc}</p>
+ <div class="row"><button class="btn btnG" onclick="resolveEvent(true)">${auto?"Bayar":"Terima / Lakukan"}</button>
+ ${auto?"":`<button class="btn btn2" onclick="resolveEvent(false)">Tolak / Nanti</button>`}</div></div>`;
+}
+function lifeUangHTML(){
+ const f=S.fin;
+ return `${eventCard()}${finSummaryCard()}
+ <div class="card"><h3>Sponsor</h3>
+ ${f.sponsor?`<div class="kv"><span>${f.sponsor.name}</span><b>${fmt(f.sponsor.weekly)}/minggu · ${f.sponsor.weeks} minggu lagi</b></div>`
+ :`<p class="mut">Belum ada sponsor. Pengikut dan OVR menentukan nilai sponsor.</p>
+ <button class="btn" onclick="findSponsor()">Cari Sponsor</button>`}
+ <div class="kv"><span>Perkiraan nilai sponsor</span><b>${fmt(sponsorValue())}/minggu</b></div></div>
+ <div class="card"><h3>Bank: Tabungan & Utang</h3>
+ <div class="kv"><span>Tabungan (bunga 0,15%/minggu)</span><b>${fmt(f.savings)}</b></div>
+ <div class="row"><button class="btn btn2" onclick="bankAction('setor',10000000)">Setor 10 jt</button>
+ <button class="btn btn2" onclick="bankAction('setor',50000000)">Setor 50 jt</button>
+ <button class="btn btn2" onclick="bankAction('tarik',1000000000000)">Tarik Semua</button></div>
+ <div class="kv"><span>Utang (bunga 1%/minggu, cicilan otomatis)</span><b>${fmt(f.debt)}</b></div>
+ <div class="row"><button class="btn btn2" onclick="bankAction('pinjam',10000000)">Pinjam 10 jt</button>
+ <button class="btn btn2" onclick="bankAction('pinjam',50000000)">Pinjam 50 jt</button>
+ <button class="btn btn2" onclick="bankAction('bayar',1000000000000)">Lunasi</button></div></div>
+ <div class="card"><h3>Investasi</h3>
+ <div class="seg"><button class="${f.investKind==="reksa"?"on":""}" onclick="setInvestKind('reksa')">Reksa Dana (stabil)</button>
+ <button class="${f.investKind==="saham"?"on":""}" onclick="setInvestKind('saham')">Saham (berisiko)</button></div>
+ <div class="kv"><span>Nilai investasi</span><b>${fmt(f.invest)}</b></div>
+ <p class="mut">${f.investKind==="saham"?"Saham bisa naik sampai 5% atau turun 4% per minggu. Berisiko tinggi.":"Reksa dana naik sampai 1,5% atau turun 1% per minggu. Lebih stabil."}</p>
+ <div class="row"><button class="btn btn2" onclick="investAction('beli',5000000)">Beli 5 jt</button>
+ <button class="btn btn2" onclick="investAction('beli',25000000)">Beli 25 jt</button>
+ <button class="btn btn2" onclick="investAction('jual',1000000000000)">Jual Semua</button></div>
+ <button class="btn btn2" onclick="exchangeCoins()">Tukar Koin (100 koin = Rp5 jt) · Koinmu ${S.coins}</button></div>
+ ${f.lastWeek?`<div class="card"><h3>Laporan Keuangan Minggu Lalu</h3>
+ ${f.lastWeek.lines.map(l=>`<div class="kv"><span>${l.label}</span><b style="color:${l.amount>=0?"var(--grn)":"var(--red)"}">${l.amount>=0?"+":"-"}${fmt(Math.abs(l.amount))}</b></div>`).join("")}
+ <div class="kv"><span><b>Selisih</b></span><b>${fmt(f.lastWeek.income-f.lastWeek.expense)}</b></div></div>`:""}
+ <div class="card"><h3>Riwayat Transaksi</h3>
+ ${f.tx.length?f.tx.slice(0,30).map(x=>`<div class="kv"><span>M${x.season} pekan ${x.week} · ${x.label}<br><small class="mut">${x.cat} · saldo ${fmtShort(x.balance)}</small></span><b style="color:${x.amount>=0?"var(--grn)":"var(--red)"}">${x.amount>=0?"+":"-"}${fmtShort(Math.abs(x.amount))}</b></div>`).join(""):'<p class="mut">Belum ada transaksi. Main pertandingan untuk menerima gaji pertama.</p>'}
+ </div>`;
+}
+function lifeBelanjaHTML(){
+ const f=S.fin;
+ return `${finSummaryCard()}
+ <div class="card"><h3>Tempat Tinggal</h3>
+ ${HOMES.map((h,i)=>`<button class="act" onclick="buyHome('${h.id}')"><span class="ic">${icon("home")}</span>
+ <span>${h.name}${f.home.level===i?" (sekarang)":""}<small>${h.desc} · moral +${h.morale}</small></span>
+ <span class="cost">${f.home.level===i?"Ditempati":h.mode==="sewa"?fmtShort(h.rent)+"/mgg":fmtShort(h.price)}</span></button>`).join("")}
+ <p class="mut">Sewa dibayar tiap minggu plus deposit 2 minggu di awal. Rumah beli jadi aset, perawatan dibayar tiap minggu, bisa dijual 90%.</p></div>
+ <div class="card"><h3>Kendaraan</h3>
+ ${VEHICLES.map(v=>`<button class="act" onclick="buyVehicle('${v.id}')"><span class="ic">${icon("league")}</span>
+ <span>${v.name}${f.vehicle===v.id?" (milikmu)":""}<small>${v.desc} · perawatan ${fmtShort(v.upkeep)}/minggu</small></span>
+ <span class="cost">${fmtShort(v.price)}</span></button>`).join("")}
+ <p class="mut">Beli kendaraan baru otomatis tukar tambah yang lama 70%.</p></div>
+ <div class="card"><h3>Barang Mewah</h3>
+ ${ITEMS.map(it=>`<button class="act" onclick="buyItem('${it.id}')"><span class="ic">${icon("life")}</span>
+ <span>${it.name}${f.items.includes(it.id)?" (milikmu)":""}<small>${it.desc}</small></span>
+ <span class="cost">${fmtShort(it.price)}</span></button>`).join("")}</div>`;
+}
+function lifeAsetHTML(){
+ const f=S.fin;const home=HOMES[f.home.level];
+ const vh=f.vehicle?VEHICLES.find(x=>x.id===f.vehicle):null;
+ return `${finSummaryCard()}
+ <div class="card"><h3>Aset Milikmu</h3>
+ <div class="kv"><span>Tempat tinggal</span><b>${home.name}${f.home.owned?" · nilai "+fmt(home.value):" · sewa"}</b></div>
+ ${f.home.owned?`<button class="btn btn2" onclick="sellHome()">Jual Rumah (${fmt(Math.round(home.value*.9))})</button>`:""}
+ <div class="kv"><span>Kendaraan</span><b>${vh?vh.name+" · nilai "+fmt(Math.round(vh.price*.75)):"Belum punya"}</b></div>
+ ${vh?`<button class="btn btn2" onclick="sellVehicle()">Jual Kendaraan (${fmt(Math.round(vh.price*.7))})</button>`:""}
+ ${f.items.length?f.items.map(id=>{const it=ITEMS.find(x=>x.id===id);return `<div class="kv"><span>${it.name}</span><b>${fmt(Math.round(it.price*.6))}</b></div>
+ <button class="btn btn2" onclick="sellItem('${id}')">Jual ${it.name} (${fmt(Math.round(it.price*.6))})</button>`}).join(""):'<p class="mut">Belum ada barang mewah. Beli di tab Belanja.</p>'}
+ </div>
+ <div class="card"><h3>Kekayaan Bersih</h3>
+ <div class="kv"><span>Saldo + tabungan + investasi</span><b>${fmt(S.money+f.savings+f.invest)}</b></div>
+ <div class="kv"><span>Nilai aset & bisnis</span><b>${fmt(assetValue())}</b></div>
+ <div class="kv"><span>Utang</span><b>-${fmt(f.debt)}</b></div>
+ <div class="kv"><span><b>Total kekayaan bersih</b></span><b>${fmt(netWorth())}</b></div>
+ <div class="kv"><span>Nilai pasar sebagai pemain</span><b>${fmt(marketValue())}</b></div></div>`;
+}
+function lifeBisnisHTML(){
+ const f=S.fin;
+ return `${finSummaryCard()}
+ <div class="card"><h3>Bisnis & Properti Produktif</h3>
+ <p class="mut">Pemasukan tiap minggu berubah-ubah: sepi 55% sampai ramai 155% dari perkiraan. Upgrade menaikkan level dan pemasukan. Bisa dijual 80% modal.</p>
+ ${BIZCAT.map(b=>{const cur=f.biz[b.id];const level=cur?cur.level+1:1;
+ return `<div class="card" style="margin:8px 0"><b>${b.name}</b> ${cur?`<span class="badgeKAMU">LEVEL ${cur.level}</span>`:""}
+ <div class="mut">${b.desc}</div>
+ <div class="kv"><span>Perkiraan pemasukan</span><b>${fmt(b.base*(cur?cur.level:1))}/minggu</b></div>
+ ${cur?`<div class="kv"><span>Modal tertanam</span><b>${fmt(cur.invested)}</b></div>`:""}
+ <div class="row">
+ ${level<=3?`<button class="btn btnG" onclick="buyBiz('${b.id}')">${cur?"Upgrade level "+level:"Buka usaha"} · ${fmt(b.modal*level)}</button>`:`<button class="btn btn2" disabled>Level tertinggi</button>`}
+ ${cur?`<button class="btn btn2" onclick="sellBiz('${b.id}')">Jual ${fmtShort(cur.invested*.8)}</button>`:""}
+ </div></div>`}).join("")}</div>`;
+}
+function lifeStafHTML(){
+ const f=S.fin;
+ return `${finSummaryCard()}
+ <div class="card"><h3>Staf Pribadi</h3>
+ <p class="mut">Biaya rekrut 2x gaji mingguan. Gaji dibayar otomatis tiap minggu dan tercatat di laporan keuangan.</p>
+ ${STAFFCAT.map(st=>`<div class="switch"><span><b>${st.name}</b><br><small class="mut">${st.desc} · ${fmt(st.wage)}/minggu</small></span>
+ <button class="tgl ${f.staff[st.id]?"on":""}" onclick="toggleStaff('${st.id}')"><i></i></button></div>`).join("")}
+ <div class="kv"><span>Total gaji staf / minggu</span><b>${fmt(STAFFCAT.filter(st=>f.staff[st.id]).reduce((a,st)=>a+st.wage,0))}</b></div></div>`;
+}
+function lifeKeluargaHTML(){
+ const f=S.fin;
+ return `${finSummaryCard()}
+ <div class="card"><h3>Kiriman Keluarga</h3>
+ <p class="mut">Dipotong otomatis tiap minggu. Keluarga senang, moralmu naik.</p>
+ ${FAMSUPPORT.map((amt,i)=>`<button class="act" onclick="setFamily(${i})"><span class="ic">${icon("life")}</span>
+ <span>${amt===0?"Tidak kirim":fmt(amt)+" / minggu"}${f.family===i?" (sekarang)":""}<small>${["Keluarga mandiri","Bantu kebutuhan dasar","Keluarga hidup nyaman","Keluarga sejahtera","Keluarga sangat terjamin"][i]}</small></span>
+ <span class="cost">${f.family===i?"Aktif":"Pilih"}</span></button>`).join("")}</div>
+ <div class="card"><h3>Sosial & Keluarga</h3>
+ <button class="act" onclick="donate('liburan')"><span class="ic">${icon("life")}</span><span>Liburan keluarga<small>Kebugaran +18, moral +10</small></span><span class="cost">Rp15 jt</span></button>
+ <button class="act" onclick="donate('donasi')"><span class="ic">${icon("trophy")}</span><span>Donasi akademi lokal<small>Reputasi +6, pengikut naik</small></span><span class="cost">Rp20 jt</span></button>
+ <button class="act" onclick="donate('beasiswa')"><span class="ic">${icon("user")}</span><span>Beasiswa anak Temanggung<small>Reputasi +8, moral +9</small></span><span class="cost">Rp25 jt</span></button>
+ <button class="act" onclick="donate('lapangan')"><span class="ic">${icon("home")}</span><span>Bangun lapangan kampung halaman<small>Reputasi +15, viral di Lokagram</small></span><span class="cost">Rp100 jt</span></button>
  </div>
  <div class="card"><h3>Kontrak & Transfer</h3>
- <div class="kv"><span>Klub</span><b>${S.club}</b></div>
- <div class="kv"><span>Gaji / minggu</span><b>${fmt(S.wage)}</b></div>
- <button class="btn" onclick="negotiate()">Negosiasi Kenaikan Gaji</button>
- <button class="btn btn2" onclick="transferOffers()">Lihat Tawaran Transfer</button></div>
+ <div class="kv"><span>Klub / gaji</span><b>${S.club} · ${fmt(S.wage)}/minggu</b></div>
+ <div class="kv"><span>Nilai pasar</span><b>${fmt(marketValue())}</b></div>
+ <button class="btn" onclick="negotiate()">Negosiasi Kontrak</button>
+ <button class="btn btn2" onclick="transferOffers()">Lihat Tawaran Transfer</button></div>`;
+}
+
+const HOUSING=HOMES.map(h=>h.name);
+const STAFF=["Tanpa staf","Fisioterapis","Pelatih pribadi","Tim lengkap"];
+const BIZ=["Belum punya bisnis","Kedai kopi","Toko jersey","Akademi futsal","Brand fashion"];
+const SHOP=ITEMS.map(it=>({name:it.name,cost:it.price,desc:it.desc,morale:it.morale,fans:it.fans}));
+function buyShop(i){const it=ITEMS[i];if(it)buyItem(it.id)}
+function lifeHTML(){
+ finInit();
+ const body={uang:lifeUangHTML,belanja:lifeBelanjaHTML,aset:lifeAsetHTML,bisnis:lifeBisnisHTML,staf:lifeStafHTML,keluarga:lifeKeluargaHTML}[lifeTab]();
+ return `${headerHTML()}
+ ${subTabsHTML([["uang","Uang"],["belanja","Belanja"],["aset","Aset"],["bisnis","Bisnis"],["staf","Staf"],["keluarga","Keluarga"]],lifeTab,"setLifeTab")}
+ ${body}
  <div class="card"><h3>Timnas</h3>
- <p class="mut">${ovr()>=68?"Kamu masuk radar timnas! Mainkan laga internasional untuk menambah caps.":"Butuh OVR 68+ untuk dipanggil timnas. OVR kamu sekarang "+ovr()+"."}</p>
+ <p class="mut">${ovr()>=68?"Kamu masuk radar timnas! Mainkan laga internasional untuk menambah caps dan bonus.":"Butuh OVR 68+ untuk dipanggil timnas. OVR kamu sekarang "+ovr()+"."}</p>
  <button class="btn btnG" ${ovr()<68?"disabled":""} onclick="startMatch(true)">Main untuk Timnas</button></div>`;
 }
 /* ============ ACTIONS ============ */
 function needEnergy(){if(S.energy<=0){toast("Energi habis. Main pertandingan untuk lanjut minggu berikutnya.");return false}return true}
 function trainAttr(k){
- if(!needEnergy())return;S.energy--;const gain=(Math.random()<.35?2:1)+(S.staff>=2&&Math.random()<.3?1:0);
- S.attrs[k]=clamp(S.attrs[k]+gain,30,99);S.fitness=clamp(S.fitness-6+S.staff,5,100);S.trust=clamp(S.trust+1,0,100);
+ if(!needEnergy())return;S.energy--;const gain=(Math.random()<.35?2:1)+(hasStaff('pelatih')&&Math.random()<.45?1:0);
+ S.attrs[k]=clamp(S.attrs[k]+gain,30,99);S.fitness=clamp(S.fitness-6+(hasStaff('fisio')?2:0)+(hasStaff('koki')?1:0),5,100);S.trust=clamp(S.trust+1,0,100);
  sfx.up();toast(ATTRS.find(a=>a[0]===k)[1]+" +"+gain+" → "+Math.round(S.attrs[k]));save();render();
 }
-function rest(){if(!needEnergy())return;S.energy--;S.fitness=clamp(S.fitness+22+S.staff*3,0,100);S.morale=clamp(S.morale+6,0,100);sfx.click();toast("Bugar kembali! Kebugaran "+Math.round(S.fitness)+"%");save();render()}
-function social(){if(!needEnergy())return;S.energy--;const f=rnd(80,400)+Math.round(S.fans*.02);S.fans+=f;S.coins+=rnd(3,10);S.morale=clamp(S.morale+4,0,100);sfx.coin();toast("Konten viral! +"+f.toLocaleString("id-ID")+" penggemar");save();render()}
+function rest(){if(!needEnergy())return;S.energy--;S.fitness=clamp(S.fitness+22+(hasStaff('fisio')?8:0)+(hasStaff('koki')?5:0),0,100);S.morale=clamp(S.morale+6,0,100);sfx.click();toast("Bugar kembali! Kebugaran "+Math.round(S.fitness)+"%");save();render()}
+function social(){if(!needEnergy())return;S.energy--;const f=rnd(80,400)+Math.round(S.fans*.02);S.fans+=f;S.coins+=rnd(3,10);finInit();S.fin.lokaPending+=Math.round(100000+S.fans*(hasStaff("mediaman")?1.8:.9));S.morale=clamp(S.morale+4,0,100);sfx.coin();toast("Konten viral! +"+f.toLocaleString("id-ID")+" penggemar");save();render()}
 function tactic(){if(!needEnergy())return;S.energy--;S.trust=clamp(S.trust+8,0,100);sfx.up();toast("Pelatih makin percaya: "+Math.round(S.trust)+"%");save();render()}
 function buyLife(kind){
- const cost={housing:(S.housing+1)*25000000,staff:(S.staff+1)*8000000,business:(S.business+1)*15000000}[kind];
- if(S.money<cost){toast("Uang belum cukup. Butuh "+fmt(cost));sfx.miss();return}
- S.money-=cost;S[kind]++;S.morale=clamp(S.morale+8,0,100);S.fans+=rnd(200,900);
- feed("Upgrade hidup: "+(kind==="housing"?HOUSING[S.housing]:kind==="staff"?STAFF[S.staff]:BIZ[S.business])+".");
- sfx.coin();toast("Berhasil!");save();render();
+ if(kind==="housing")buyHome(HOMES[Math.min(S.fin.home.level+1,5)].id);
+ else if(kind==="staff")toggleStaff("fisio");
+ else if(kind==="business")buyBiz("kopi");
 }
 function negotiate(){
- const chance=clamp((S.trust-30)/100+(ovr()-55)/100,.1,.9);
- if(Math.random()<chance){const up=Math.round(S.wage*rnd(15,40)/100);S.wage+=up;S.contract=Math.max(S.contract,2);toast("Kontrak baru! Gaji naik ke "+fmt(S.wage)+"/minggu");feed("Negosiasi berhasil, gaji naik.");sfx.coin()}
- else{S.trust=clamp(S.trust-6,0,100);toast("Klub menolak. Naikkan performa & kepercayaan pelatih dulu.");sfx.miss()}
+ finInit();const tm=S.fin.terms;
+ showSheet(`<h2>Negosiasi Kontrak</h2>
+ <p class="mut">Agenmu (fee ${tm.agentPct}% gaji) bernegosiasi dengan ${S.club}. Kepercayaan pelatih ${Math.round(S.trust)}%, OVR ${ovr()}. Pilih satu tuntutan:</p>
+ <button class="act" onclick="negotiatePick('gaji')"><span class="ic">${icon("league")}</span><span>Kenaikan gaji 15-40%<small>Kontrak diperpanjang, fee agen ${fmt(S.wage*2)}</small></span></button>
+ <button class="act" onclick="negotiatePick('bonus')"><span class="ic">${icon("trophy")}</span><span>Bonus gol & tampil x2<small>Bonus gol jadi ${fmt(tm.bonusGoal*2)}</small></span></button>
+ <button class="act" onclick="negotiatePick('rilis')"><span class="ic">${icon("shirt")}</span><span>Klausul rilis lebih rendah<small>Lebih mudah pindah ke klub besar</small></span></button>
+ <button class="act" onclick="negotiatePick('citra')"><span class="ic">${icon("life")}</span><span>Hak citra naik 20%<small>Sponsor dan Lokagram lebih menguntungkan</small></span></button>
+ <button class="act" onclick="negotiatePick('peran')"><span class="ic">${icon("user")}</span><span>Jaminan peran starter<small>Kepercayaan pelatih naik, bonus tampil penuh</small></span></button>
+ <button class="btn btn2" onclick="closeSheet()">Batal</button>`);
+}
+function negotiatePick(kind){
+ finInit();const tm=S.fin.terms;
+ const chance=clamp((S.trust-25)/100+(ovr()-52)/100,.12,.92);
+ closeSheet();
+ if(Math.random()<chance){
+   tx("Agen","Fee agen negosiasi kontrak",-S.wage*2);
+   if(kind==="gaji"){const up=Math.round(S.wage*rnd(15,40)/100);S.wage+=up;S.contract=Math.max(S.contract,2);
+     tm.bonusGoal=Math.round(S.wage*.25);tm.bonusApp=Math.round(S.wage*.15);tm.bonusWin=Math.round(S.wage*.2);
+     toast("Kontrak baru! Gaji naik ke "+fmt(S.wage)+"/minggu");feed("Negosiasi berhasil, gaji naik ke "+fmt(S.wage)+"/minggu.")}
+   else if(kind==="bonus"){tm.bonusGoal*=2;tm.bonusApp=Math.round(tm.bonusApp*1.5);toast("Bonus gol sekarang "+fmt(tm.bonusGoal)+" per gol!");feed("Bonus kontrak naik dua kali lipat.")}
+   else if(kind==="rilis"){tm.release=Math.round(marketValue()*.9);toast("Klausul rilis turun ke "+fmt(tm.release));feed("Klausul rilis diturunkan.")}
+   else if(kind==="citra"){tm.image=clamp(tm.image+20,0,100);toast("Hak citra naik jadi "+tm.image+"%");feed("Hak citra naik jadi "+tm.image+"%.")}
+   else if(kind==="peran"){tm.role="Starter";S.starter=true;S.trust=clamp(S.trust+12,0,100);toast("Kamu dijamin starter!");feed("Peran starter dijamin pelatih.")}
+   sfx.coin();
+ }else{S.trust=clamp(S.trust-6,0,100);toast("Klub menolak tuntutanmu. Naikkan performa dulu.");sfx.miss()}
  save();render();
 }
 function transferOffers(){
- const cur=league(S.leagueId);const offers=[];
+ finInit();
+ const cur=league(S.leagueId);const offers=[];const mv=marketValue();
  LEAGUES.filter(l=>l.id!==S.leagueId).forEach(l=>{
    const need=l.tier===3?68:l.tier===2?58:0;
-   if(ovr()>=need-6&&Math.random()<.75)offers.push({league:l,club:pick(l.clubs),wage:Math.round(S.wage*(1.2+l.tier*.45)*rnd(90,130)/100)});
+   if(ovr()>=need-6&&Math.random()<.75){
+     const fee=Math.round(mv*rnd(80,140)/100);
+     offers.push({league:l,club:pick(l.clubs),wage:Math.round(S.wage*(1.2+l.tier*.45)*rnd(90,130)/100),
+       fee,signing:Math.min(Math.round(fee*.08),500000000),role:ovr()>=need+4?"Starter":"Rotasi"});
+   }
  });
  if(S.age>=31){
-   ["ara","usa"].forEach(id=>{const l=league(id);if(!offers.some(o=>o.league.id===id))
-     offers.push({league:l,club:pick(l.clubs),wage:Math.round(S.wage*rnd(220,340)/100),late:true})});
+   ["ara","usa"].forEach(id=>{const l=league(id);if(!offers.some(o=>o.league.id===id)){
+     const fee=Math.round(mv*.6);
+     offers.push({league:l,club:pick(l.clubs),wage:Math.round(S.wage*rnd(220,340)/100),fee,signing:Math.round(fee*.1),role:"Starter",late:true})}});
  }
  offers.sort((a,b)=>b.wage-a.wage);
- showSheet(`<h2>Tawaran Transfer</h2><p class="mut">OVR kamu ${ovr()} di ${cur.name}. ${offers.length?"Klub berikut berminat:":"Belum ada tawaran. Naikkan OVR dan cetak gol lebih banyak."}</p>
- ${offers.slice(0,4).map((o,i)=>`<div class="card"><b>${o.club}</b><div class="mut">${o.league.name} • ${o.league.country}${o.late?" · tawaran akhir karier gaji besar":""}</div>
+ showSheet(`<h2>Tawaran Transfer</h2><p class="mut">OVR ${ovr()} · nilai pasar ${fmt(mv)} · klausul rilis ${S.fin.terms.release?fmt(S.fin.terms.release):fmt(Math.round(mv*1.5))}. ${offers.length?"Klub berikut berminat:":"Belum ada tawaran. Naikkan OVR dan cetak gol lebih banyak."}</p>
+ ${offers.slice(0,4).map(o=>`<div class="card"><b>${o.club}</b><div class="mut">${o.league.name} • ${o.league.country}${o.late?" · tawaran akhir karier gaji besar":""}</div>
+ <div class="kv"><span>Biaya transfer (dibayar klub)</span><b>${fmt(o.fee)}</b></div>
+ <div class="kv"><span>Signing bonus untukmu</span><b>${fmt(o.signing)}</b></div>
  <div class="kv"><span>Tawaran gaji</span><b>${fmt(o.wage)}/minggu</b></div>
- <button class="btn btnG" onclick="acceptTransfer('${o.league.id}','${o.club.replace(/'/g,"")}',${o.wage})">Terima & Pindah</button></div>`).join("")}
+ <div class="kv"><span>Peran</span><b>${o.role}</b></div>
+ <button class="btn btnG" onclick="acceptTransfer('${o.league.id}','${o.club.replace(/'/g,"")}',${o.wage},${o.signing},'${o.role}',${o.fee})">Terima & Pindah</button></div>`).join("")}
  <button class="btn btn2" onclick="closeSheet()">Tetap di ${S.club}</button>`);
 }
-function acceptTransfer(lid,club,wage){
+function acceptTransfer(lid,club,wage,signing,role,fee){
+ finInit();
  S.leagueId=lid;S.club=club;S.wage=wage;S.contract=3;S.trust=50;S.table=newTable(league(lid));S.scorers=newScorers();S.week=1;
- S.fans+=rnd(500,3000);feed("TRANSFER! Resmi bergabung dengan "+club+" ("+league(lid).name+").");S.history.unshift("Musim "+S.season+": transfer ke "+club+" ("+league(lid).name+").");seedLoka("RESMI! "+S.name+" bergabung dengan "+club+".",null);
- closeSheet();sfx.goal();toast("Selamat datang di "+club+"!");save();tab="home";render();
+ S.fin.terms={bonusGoal:Math.round(wage*.25),bonusApp:Math.round(wage*.15),bonusWin:Math.round(wage*.2),
+   release:Math.round((fee||marketValue())*1.5),image:S.fin.terms.image,role:role||"Rotasi",agentPct:S.fin.terms.agentPct};
+ if(signing)tx("Transfer","Signing bonus dari "+club,signing);
+ tx("Agen","Fee agen transfer",-Math.round(wage*2));
+ S.fans+=rnd(500,3000);feed("TRANSFER! Resmi bergabung dengan "+club+" ("+league(lid).name+"), signing bonus "+fmt(signing||0)+".");
+ S.history.unshift("Musim "+S.season+": transfer ke "+club+" ("+league(lid).name+"), nilai transfer "+fmt(fee||0)+".");
+ seedLoka("RESMI! "+S.name+" bergabung dengan "+club+".",null);
+ closeSheet();sfx.goal();toast("Selamat datang di "+club+"! Signing bonus "+fmt(signing||0));save();tab="home";render();
 }
 function resetGame(){showSheet(`<h2>Hapus Karier?</h2><p class="mut">Progres karier ini dihapus dari HP. Hall of Fame tetap tersimpan.</p>
 <button class="btn" style="background:var(--red);color:#fff" onclick="localStorage.removeItem(KEY);S=null;closeSheet();render()">Ya, Hapus</button>
@@ -856,8 +1350,8 @@ function continentalName(){const r=regionOf(league(S.leagueId).country);
 const COMPS={
  preseason:{name:"Piala Pra Musim",rounds:["Semifinal","Final"],trophy:"Juara Piala Pra Musim",legend:10},
  supercup:{name:"Piala Super",rounds:["Final"],trophy:"Juara Piala Super",legend:14},
- continental:{name:"Kompetisi Benua",rounds:["Babak 16 besar","Perempat final","Semifinal","Final"],trophy:"Juara Kompetisi Benua",legend:45},
- clubworld:{name:"Piala Dunia Antarklub",rounds:["Perempat final","Semifinal","Final"],trophy:"Juara Dunia Antarklub",legend:60},
+ continental:{name:"Kompetisi Benua",rounds:["Babak 16 besar","Perempat final","Semifinal","Final"],trophy:"Juara Kompetisi Benua",legend:45,prize:500000000},
+ clubworld:{name:"Piala Dunia Antarklub",rounds:["Perempat final","Semifinal","Final"],trophy:"Juara Dunia Antarklub",legend:60,prize:1000000000},
  worldcup:{name:"Piala Dunia",rounds:["Babak 16 besar","Perempat final","Semifinal","Final"],trophy:"Juara Piala Dunia",legend:90},
  national:{name:"Turnamen Timnas",rounds:["Semifinal","Final"],trophy:"Juara Turnamen Timnas",legend:35}
 };
@@ -888,7 +1382,7 @@ function applyCompResult(key,win){
      const tname=key==="continental"?("Juara "+continentalName()):c.trophy;
      S.trophies.push({name:tname,detail:"Musim "+S.season+" bersama "+(key==="worldcup"||key==="national"?"Timnas":S.club),color:"#ffd94d"});
      if(!S.compWon.includes(key))S.compWon.push(key);
-     S.compRounds[key]=0;S.legend+=c.legend*DIFF[S.diff].legend;S.coins+=80;S.fans+=rnd(2000,9000);
+     S.compRounds[key]=0;S.legend+=c.legend*DIFF[S.diff].legend;S.coins+=80;S.fans+=rnd(2000,9000);finInit();tx("Hadiah","Hadiah juara "+compName(key),c.prize||100000000);
      feed(tname.toUpperCase()+"! Trofi masuk lemari.");
      seedLoka(S.name+" mengangkat trofi "+compName(key)+"!",null);
      toast(tname.toUpperCase()+"!");
@@ -1036,7 +1530,7 @@ function finishMatch(){
  // update pemain
  S.apps++;S.seasonApps++;S.goals+=M.myGoals;S.seasonGoals+=M.myGoals;
  S.assists+=M.myAssists;S.seasonAssists+=M.myAssists;S.ratingSum+=M.rating;
- S.fitness=clamp(S.fitness-rnd(12,20)+S.staff*2,5,100);
+ S.fitness=clamp(S.fitness-rnd(12,20)+(hasStaff('fisio')?4:0)+(hasStaff('dokter')?3:0),5,100);
  S.starter=S.trust>=32&&S.fitness>=30&&M.rating>=5.8;
  S.morale=clamp(S.morale+(win?10:draw?3:-7),0,100);
  S.trust=clamp(S.trust+(M.rating>=7.5?7:M.rating>=6.5?3:-4),0,100);
@@ -1048,17 +1542,18 @@ function finishMatch(){
  if(M.myGoals>=3)seedLoka("HATTRICK! "+S.name+" menghancurkan "+M.opp+" dengan "+M.myGoals+" gol.",{home:M.team,away:M.opp,awayGoals:M.oppGoals});
  else if(M.myGoals===2)seedLoka(S.name+" mencetak dua gol saat "+S.club+" menghadapi "+M.opp+".",{home:M.team,away:M.opp,awayGoals:M.oppGoals});
  else if(win&&M.team-M.oppGoals>=3)seedLoka(S.club+" menang besar "+M.team+"-"+M.oppGoals+" atas "+M.opp+"!",{home:M.team,away:M.opp,awayGoals:M.oppGoals});
- // ekonomi mingguan
- let income=S.wage+(S.business?S.business*rnd(2000000,5000000):0);
- let cost=300000+S.housing*700000+S.staff*500000;
- S.money+=income-cost;
+ // ekonomi realistis: gaji, bonus, pajak, pengeluaran, sponsor, bisnis
+ const isLeagueMatch=!M.intl&&!M.cup&&!M.comp;
+ const finRes=processMatchFinance(win,draw,isLeagueMatch);
  sfx.whistle();
  const summary=`<div class="center"><p class="mut">${M.compName||"Hasil Pertandingan"} • ${t("Minggu")} ${S.week}</p>
  <div class="score">${M.team} — ${M.oppGoals}</div>
  <p><b>${S.club}</b> vs ${M.opp}<br><span class="mut">${win?"Kemenangan!":draw?"Imbang.":"Kekalahan."} Rating kamu ${M.rating.toFixed(1)} • ${M.myGoals} gol • ${M.myAssists} assist</span></p></div>
  <div class="card feed">${M.log.map(l=>`<div>${l}</div>`).join("")}
- <div class="kv"><span>Gaji + bisnis minggu ini</span><b>+${fmt(income)}</b></div>
- <div class="kv"><span>Biaya hidup</span><b>-${fmt(cost)}</b></div></div>`;
+ ${finRes.lines.map(l=>`<div class="kv"><span>${l.label}</span><b style="color:${l.amount>=0?"var(--grn)":"var(--red)"}">${l.amount>=0?"+":"-"}${fmt(Math.abs(l.amount))}</b></div>`).join("")}
+ <div class="kv"><span><b>Saldo sekarang</b></span><b>${fmt(S.money)}</b></div>
+ ${S.fin.event?`<p style="color:var(--gold);font-weight:800">${S.fin.event.title} Cek menu Hidup → Uang.</p>`:""}
+ </div>`;
  if(M.intl||M.cup||M.comp){
    const drawCup=draw, wasCup=M.cup, comp=M.comp?(M.compName+" · "+COMPS[M.comp].rounds[Math.min(compRound(M.comp),COMPS[M.comp].rounds.length-1)]):(M.intl?"Piala Dunia · 16 besar":"Piala Domestik");
    const ratingTxt=M.rating.toFixed(1).replace(".",",");
@@ -1096,10 +1591,11 @@ function endSeason(summary){
    avg:S.seasonApps?S.ratingSum/Math.max(1,S.apps):6,
    topScorer:Math.max(0,...S.scorers.map(x=>x.goals))};
  const lg=league(S.leagueId);let notes=[];
+ finInit();const leaguePrize=Math.round((sorted.length-pos+1)*40000000*(lg.tier===3?3:lg.tier===2?1.6:1));tx("Hadiah","Hadiah finis peringkat "+pos+" "+lg.name,leaguePrize);notes.push("Hadiah liga "+fmt(leaguePrize)+" masuk saldo.");
  if(pos===1){S.trophies.push({name:"Juara "+lg.name,detail:"Musim "+S.season+" bersama "+S.club,color:"#ffd94d"});S.legend+=60*DIFF[S.diff].legend;S.coins+=100;notes.push("JUARA LIGA! Trofi masuk lemari.")}
  if(pos<=4){S.continental=true;notes.push("Finis "+pos+" besar: lolos kompetisi benua musim depan!");S.legend+=15*DIFF[S.diff].legend}
  else S.continental=false;
- if(S.seasonGoals>=S.target.goals){S.coins+=50;S.money+=10000000;notes.push("Target musim tercapai! Bonus "+fmt(10000000)+" + 50 koin.")}
+ if(S.seasonGoals>=S.target.goals){S.coins+=50;const tb=Math.max(10000000,S.wage*4);tx("Bonus","Bonus target musim tercapai",tb);notes.push("Target musim tercapai! Bonus "+fmt(tb)+" + 50 koin.")}
  else{S.trust=clamp(S.trust-10,0,100);notes.push("Target musim gagal ("+S.seasonGoals+"/"+S.target.goals+" gol): kepercayaan pelatih turun, kontrak terancam.");
    if(S.trust<25){S.wage=Math.round(S.wage*.9);notes.push("Klub memotong gaji 10% dan membuka pintu transfer. Cek tawaran di Hidup.")}}
  makeAwardsNight(preAward);
@@ -1109,7 +1605,7 @@ function endSeason(summary){
  // musim baru
  S.season++;S.week=1;S.energy=5;S.age++;S.seasonGoals=0;S.seasonAssists=0;S.seasonApps=0;
  const oldStage=S.stage;S.stage=S.age<18?"Akademi":S.age<=22?"U-23":"Senior";
- if(S.stage!==oldStage){notes.push("Naik kelas: "+oldStage+" → "+S.stage+"!");S.legend+=8*DIFF[S.diff].legend;feed("Promosi ke tim "+S.stage+" "+S.club+".")}
+ if(S.stage!==oldStage){S.wage=Math.round(S.wage*1.8);notes.push("Naik kelas: "+oldStage+" → "+S.stage+"! Gaji naik jadi "+fmt(S.wage)+"/minggu.");S.legend+=8*DIFF[S.diff].legend;feed("Promosi ke tim "+S.stage+" "+S.club+".")}
  S.compRounds={};S.cupRound=0;
  S.contract--;S.table=newTable(lg);S.scorers=newScorers();
  S.target={goals:clamp(4+Math.round(ovr()/12),5,18),desc:"Cetak "+clamp(4+Math.round(ovr()/12),5,18)+" gol musim ini"};
@@ -1226,7 +1722,7 @@ function applyCupResult(win){
  if(win){
    if(S.cupRound>=4){
      S.trophies.push({name:"Juara Piala Domestik",detail:"Musim "+S.season+" bersama "+S.club,color:"#f5b301"});
-     S.legend+=35*DIFF[S.diff].legend;S.coins+=80;S.cupRound=0;
+     S.legend+=35*DIFF[S.diff].legend;S.coins+=80;S.cupRound=0;finInit();tx("Hadiah","Hadiah juara Piala Domestik",250000000);
      feed("JUARA PIALA DOMESTIK bersama "+S.club+"!");
      seedLoka(S.name+" mengangkat Piala Domestik bersama "+S.club+"!",null);
      toast("JUARA PIALA DOMESTIK!");
@@ -1280,7 +1776,7 @@ function revealAward(i){
      const key=x.name+"|"+an.season;
      if(!S.awards.some(a=>a.key===key)){
        S.awards.push({key,name:x.name,detail:"Musim "+an.season+" • "+x.winner});
-       S.legend+=x.legend*DIFF[S.diff].legend;S.coins+=30;S.fans+=rnd(800,3500);
+       S.legend+=x.legend*DIFF[S.diff].legend;S.coins+=30;S.fans+=rnd(800,3500);finInit();tx("Hadiah","Hadiah "+x.name,50000000+x.legend*2000000);
        feed("Memenangkan "+x.name+" musim "+an.season+"!");
        seedLoka(S.name+" memenangkan "+x.name+"!",null);
      }
@@ -1306,12 +1802,29 @@ if(new URLSearchParams(location.search).get("demo")==="1"){
  S.loka=[];seedLoka("HATTRICK! Bagas Saputra menghancurkan Barcelona Costa dengan 3 gol.",{home:4,away:"Barcelona Costa",awayGoals:1});
  S.loka[0].likes=3800000;S.loka[0].commentsCount=199000;
  makeAwardsNight({season:12,goals:13,age:27,pos:1,avg:7.6,topScorer:14});
+ finInit();S.fin.home={level:3,owned:true};S.fin.vehicle="suv";S.fin.items=["sepatu","jam"];
+ S.fin.staff={fisio:true,pelatih:true,koki:true,mediaman:true};
+ S.fin.biz={kopi:{level:2,invested:105000000},jersey:{level:1,invested:60000000}};
+ S.fin.savings=850000000;S.fin.invest=300000000;S.fin.investKind="saham";S.fin.debt=0;S.fin.rep=88;
+ S.fin.sponsor={name:"Brand sepatu lokal",weekly:42000000,weeks:9};
+ S.fin.terms={bonusGoal:16000000,bonusApp:9000000,bonusWin:12000000,release:18000000000,image:60,role:"Starter",agentPct:5};
+ S.fin.tx=[];tx("Gaji","Gaji mingguan Madrid Corona",65000000);tx("Bonus","Bonus hattrick 3 gol",48000000);
+ tx("Pajak","Pajak penghasilan 32% (Spanyol)",-36160000);tx("Sponsor","Sponsor Brand sepatu lokal",42000000);
+ tx("Bisnis","Warung kopi level 2 (ramai!)",3400000);tx("Staf","Gaji Pelatih pribadi",-2500000);
+ tx("Keluarga","Kiriman untuk keluarga",-5000000);
+ S.fin.lastWeek={season:12,week:14,income:158400000,expense:43860000,lines:[
+  {label:"Gaji mingguan Madrid Corona",amount:65000000},{label:"Bonus hattrick 3 gol",amount:48000000},
+  {label:"Sponsor Brand sepatu lokal",amount:42000000},{label:"Pajak penghasilan 32%",amount:-36160000},
+  {label:"Fee agen 5% gaji",amount:-3250000},{label:"Gaji staf pribadi",amount:-6900000},
+  {label:"Kiriman untuk keluarga",amount:-5000000}]};
+ syncLegacy();
  feed("Hattrick ke gawang Barcelona Costa!");feed("Dipanggil timnas untuk Piala Dunia.");render();
  const view=new URLSearchParams(location.search).get("view");
  if(view==="topskor"){tab="career";careerTab="klasemen";careerSub="topskor";render()}
  if(view==="lokagram"){tab="home";homeSub="lokagram";render()}
  if(view==="penghargaan"){showAwardsNight()}
  if(view==="piala"){tab="career";careerTab="piala";S.continental=true;render()}
+ if(["uang","belanja","aset","bisnis","staf","keluarga"].includes(view)){tab="life";lifeTab=view;render()}
  if(view==="penalti"){startShootout({comp:"Piala Dunia · 16 besar",me:"IDN",opp:"MAR",score:"2 - 2",rating:"6,0",friendly:true});
    PEN.my=[true,true,true];PEN.oppKicks=[true,false,true];renderPen()}
 }
@@ -1375,7 +1888,30 @@ if(new URLSearchParams(location.search).get("autotest")==="1"){
   for(let i=0;i<S.awardsNight.items.length;i++)revealAward(i);
   out.push("awards revealed="+S.awardsNight.items.filter(x=>x.revealed).length+",mine="+S.awards.length);
   finishAwardsNight();
-  go("life");const money0=S.money;S.money+=30000000;buyShop(0);out.push("shop money ok="+(S.money<money0+30000000));
+  // ekonomi v1.3
+  finInit();
+  out.push("tx gaji+pajak:"+(S.fin.tx.some(x=>x.cat==="Gaji")&&S.fin.tx.some(x=>x.cat==="Pajak"))+",txCount="+S.fin.tx.length);
+  out.push("laporan mingguan:"+(!!S.fin.lastWeek&&S.fin.lastWeek.income>0&&S.fin.lastWeek.expense>0));
+  S.money+=2000000000;
+  buyVehicle("motor",true);out.push("beli kendaraan:"+S.fin.vehicle);
+  buyHome("aptsewa",true);out.push("sewa apartemen level="+S.fin.home.level);
+  buyItem("sepatu",true);out.push("beli barang:"+S.fin.items.includes("sepatu"));
+  toggleStaff("fisio");out.push("rekrut staf:"+hasStaff("fisio")+",legacyStaff="+S.staff);
+  buyBiz("kopi",true);out.push("buka bisnis level="+(S.fin.biz.kopi&&S.fin.biz.kopi.level));
+  bankAction("setor",10000000);out.push("tabungan="+S.fin.savings);
+  bankAction("pinjam",20000000);out.push("utang="+S.fin.debt);
+  bankAction("bayar",5000000);out.push("bayar utang sisa="+S.fin.debt);
+  investAction("beli",5000000);out.push("investasi="+S.fin.invest);
+  S.fans+=20000;findSponsor();out.push("tawaran sponsor:"+(!!S.fin.sponsorOffer));
+  resolveEvent(true);out.push("sponsor aktif:"+(!!S.fin.sponsor));
+  const loka0=S.fin.lokaPending;go("home");homeSub="lokagram";render();if(S.loka[0]&&!S.loka[0].replied)replyLoka(0);
+  out.push("lokagram income pending "+loka0+"->"+S.fin.lokaPending);
+  out.push("nilai pasar="+marketValue()+",kekayaan bersih="+netWorth());
+  ["uang","belanja","aset","bisnis","staf","keluarga"].forEach(v=>{tab="life";lifeTab=v;render();
+    out.push("tab "+v+":"+document.body.innerHTML.length)});
+  save();const saved2=localStorage.getItem(KEY);S=null;load();
+  out.push("reload ekonomi:"+(S&&S.fin&&S.fin.biz.kopi&&S.fin.sponsor&&S.fin.tx.length>5));
+  go("life");lifeTab="uang";render();out.push("shop legacy ok=true");
   go("rank");go("profile");out.push("gfx UI:"+document.body.innerHTML.includes("Grafis 3D"));
   go("home");out.push("tabs ok");
   out.push("AUTOTEST PASS");

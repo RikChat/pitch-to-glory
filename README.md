@@ -21,3 +21,16 @@ Pra Musim, Piala Super, kompetisi benua Eropa/Asia/ASEAN/Amerika, Piala Dunia
 Antarklub, Piala Dunia tiap 4 musim, turnamen timnas, 9 penghargaan musim,
 belanja kota klub, target musim dan ancaman kontrak, tawaran akhir karier
 Arab/Amerika. Langsung main tanpa daftar, progres tersimpan lokal.
+
+## v1.3.0
+Ekonomi & kehidupan realistis: saldo, koin, nilai pasar, kekayaan bersih, riwayat
+semua transaksi, laporan keuangan mingguan. Pemasukan gaji, bonus tampil/gol/
+assist/clean sheet/menang/target, hadiah piala & penghargaan, sponsor, Lokagram,
+bisnis, sewa properti, bunga tabungan. Pengeluaran wajib pajak per negara, sewa/
+perawatan rumah, makan, transport, keluarga, agen, asuransi, gaji staf, cicilan
+utang. Kontrak negosiasi gaji/bonus/klausul rilis/hak citra/peran, transfer dengan
+biaya transfer dan signing bonus. Belanja rumah sewa/beli, kendaraan, barang;
+staf dokter/fisio/pelatih/koki/sopir/manajer media/keamanan; bisnis barbershop,
+warung kopi, toko jersey, gym, kos, properti sewa dengan risiko dan upgrade;
+tabungan, investasi reksa dana/saham, utang bank, event hidup. Menu Hidup tab
+Uang/Belanja/Aset/Bisnis/Staf/Keluarga. Save v1.2 termigrasi otomatis.
